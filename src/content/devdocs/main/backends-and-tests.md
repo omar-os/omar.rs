@@ -35,6 +35,8 @@ Integration tests create temporary homes and runtime sessions with dedicated tmu
 
 [invocation_scope.py](https://github.com/omar-os/omar/blob/main/tests/ci/invocation_scope.py) exercises conversation reuse and reset through workflow runs. [the CLI integration tests](https://github.com/omar-os/omar/blob/main/tests/integration_test.rs) cover session cleanup after failed admission, and [messaging tests](https://github.com/omar-os/omar/blob/main/src/messaging/tests.rs) exercise the gateway with fake runtime and transport implementations.
 
+[omar_upgrade.py](https://github.com/omar-os/omar/blob/main/tests/ci/omar_upgrade.py) uses local release fixtures and a local Git repository to verify build installation and session recovery. [Discord adapter tests](https://github.com/omar-os/omar/blob/main/src/messaging/discord/tests.rs) cover event handling and routing.
+
 ## Build and validation entry points
 
 The Rust package declares a minimum Rust version of 1.89 in [Cargo.toml](https://github.com/omar-os/omar/blob/main/Cargo.toml). Lean targets and the test driver are in [lang/lakefile.lean](https://github.com/omar-os/omar/blob/main/lang/lakefile.lean); the Lean version is pinned in [lang/lean-toolchain](https://github.com/omar-os/omar/blob/main/lang/lean-toolchain).

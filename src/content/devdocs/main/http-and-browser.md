@@ -26,11 +26,13 @@ The HTTP implementation uses TCP streams and blocking connection handlers. Reque
 
 Run diagram traffic is relayed through `/v1/runs/{id}/diagram`. Chat updates use the event stream at `GET /v1/chat/events`. Agent terminals use WebSocket routes under `/v1/agents/{name}/terminal`.
 
-The full listener binds loopback. An optional view listener serves unauthenticated read-only access; its route restrictions are enforced by `view_refusal`. EA callback routes such as `/v1/agent/reply` resolve their conversation through a token in the request body.
+The full listener binds loopback. The optional unauthenticated view listener permits `GET /v1/workflow` for the saved workflow. Its `view_refusal` filter blocks writes, workspace access, memory, the approved workflow catalog, and run panel credentials. View terminal WebSockets accept resize messages and drop keystrokes. EA callback routes such as `/v1/agent/reply` resolve their conversation through a token in the request body. See [src/serve.rs](https://github.com/omar-os/omar/blob/main/src/serve.rs) and [src/terminal.rs](https://github.com/omar-os/omar/blob/main/src/terminal.rs).
 
 ## Messaging and workflow review
 
-The Slack connector receives Socket Mode events and passes them to the messaging gateway. The gateway checks the configured sender and conversation allowlists, deduplicates events, and uses the runtime HTTP client for chat and run requests. The client maps Slack channels and threads to runtime chats and polls for replies and run results. See [slack.rs](https://github.com/omar-os/omar/blob/main/src/messaging/slack.rs), [the gateway](https://github.com/omar-os/omar/blob/main/src/messaging/mod.rs), and [the runtime client](https://github.com/omar-os/omar/blob/main/src/messaging/runtime.rs).
+Slack Socket Mode and Discord Gateway events are normalized for the shared messaging gateway. The gateway checks sender and conversation access, deduplicates events, and calls the runtime HTTP client, which polls for assistant replies and run results. See [slack.rs](https://github.com/omar-os/omar/blob/main/src/messaging/slack.rs), [discord.rs](https://github.com/omar-os/omar/blob/main/src/messaging/discord.rs), [the shared gateway](https://github.com/omar-os/omar/blob/main/src/messaging/mod.rs), and [the runtime client](https://github.com/omar-os/omar/blob/main/src/messaging/runtime.rs).
+
+Discord resolves DM channels for the approved users. Optional server access adds a guild and approved parent text channels. The server router checks channel metadata before routing a request, and the runtime client scopes chats by user in DMs and by thread on the server. See [messaging config](https://github.com/omar-os/omar/blob/main/src/messaging/config.rs) and [Discord server routing](https://github.com/omar-os/omar/blob/main/src/messaging/discord/server.rs).
 
 | Route | Purpose |
 | --- | --- |
@@ -38,7 +40,7 @@ The Slack connector receives Socket Mode events and passes them to the messaging
 | `POST /v1/chat/approve` | Consume a proposal by sequence in its chat and submit it through run admission |
 | `GET /v1/workflows` | List approved workflow requests saved in chat history |
 
-The connector scopes chat and approval requests with the `/chats/{id}` prefix. Slack presents proposed designs for review before requesting approval. The server checks that the proposal is current and can be consumed only once. Run admission saves requests that match a submitted design to the catalog. Saved runs from Slack are submitted in the requesting thread's runtime chat. See [proposal handling](https://github.com/omar-os/omar/blob/main/src/messaging/proposal.rs), [route handlers](https://github.com/omar-os/omar/blob/main/src/serve.rs), and [chat history](https://github.com/omar-os/omar/blob/main/src/chat_history.rs).
+The connector scopes chat and approval requests with the `/chats/{id}` prefix. Both connectors present proposed designs for review and bind approval to the requester. The server checks that the proposal is current and can be consumed only once. Run admission saves requests that match a submitted design to the catalog. Saved workflow requests from Slack or a Discord server thread are submitted in the requesting conversation's runtime chat. See [proposal handling](https://github.com/omar-os/omar/blob/main/src/messaging/proposal.rs), [route handlers](https://github.com/omar-os/omar/blob/main/src/serve.rs), and [chat history](https://github.com/omar-os/omar/blob/main/src/chat_history.rs).
 
 ## Browser contract
 
@@ -47,5 +49,7 @@ The connector scopes chat and approval requests with the `/chats/{id}` prefix. S
 [src/protocol.rs](https://github.com/omar-os/omar/blob/main/src/protocol.rs) generates the TypeScript contract under Rust tests and checks that the committed output matches. Change the Rust wire definitions when changing shared types.
 
 Runtime notices arrive on the chat event stream with role `assistant` and the optional `runtime: true` flag. [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) displays these notices while preserving the assistant's turn state.
+
+The [diagram canvas](https://github.com/omar-os/omar/blob/main/web/app/diagram/diagram-canvas.tsx) lays out run snapshots with ELK. Each trigger and effect edge meets its own port on the task card. Logical actions use a triangle marked `L`.
 
 The standalone browser entry is [web/spa/main.tsx](https://github.com/omar-os/omar/blob/main/web/spa/main.tsx). The optional Cargo `ui` feature embeds the prebuilt `web/dist/spa` bundle through [src/web_assets.rs](https://github.com/omar-os/omar/blob/main/src/web_assets.rs); a plain Rust build does not require Node. Build commands live in [web/package.json](https://github.com/omar-os/omar/blob/main/web/package.json).
