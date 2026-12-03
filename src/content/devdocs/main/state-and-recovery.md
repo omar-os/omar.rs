@@ -21,7 +21,7 @@ The default automatic checkpoint period is one physical hour. Policy can instead
 
 ## Resume and rollback
 
-Recovery code in [src/topology.rs](https://github.com/omar-os/omar/blob/main/src/topology.rs) restores the execution queue, state, source, and workspace versions. Agents start fresh conversations on resume. Logical elapsed time excludes pauses, so a later tag waits its remaining interval rather than treating paused wall time as runtime progress.
+Recovery code in [src/topology.rs](https://github.com/omar-os/omar/blob/main/src/topology.rs) restores the execution queue, state, source, and workspace versions. Agents start fresh conversations on resume. The runner restores the retry interval from the deployment record. Logical elapsed time excludes pauses, so a later tag waits its remaining interval rather than treating paused wall time as runtime progress.
 
 Rollback selects an earlier checkpoint, including its program. This can undo a subsequent program mutation as well as restore execution state.
 
@@ -33,7 +33,7 @@ The server can revisit the latest failed or completed run when the assistant res
 
 ## Live program changes
 
-[src/mutation.rs](https://github.com/omar-os/omar/blob/main/src/mutation.rs) applies program changes to a paused run. The Lean compiler computes a plan from the two sources with `omarc --diff`; [Omar.Mutation](https://github.com/omar-os/omar/blob/main/lang/Omar/Mutation.lean) defines the diff machinery.
+[src/mutation.rs](https://github.com/omar-os/omar/blob/main/src/mutation.rs) applies program changes to a paused run. The Lean compiler computes a plan from the two sources with `omarc --diff`; [Omar.Mutation](https://github.com/omar-os/omar/blob/main/lang/Omar/Mutation.lean) defines the diff machinery. For the old source in a diff, the compiler also accepts the legacy placement of `within` before the prompt or body. See [the compiler](https://github.com/omar-os/omar/blob/main/lang/Omar/Compiler.lean).
 
 The runtime checks that the plan transforms the old bytecode into the new program before applying it. It carries the checkpoint forward: dropping queued events for removed ports/timers, applying state changes, arming new timers, and creating fresh workspaces for replaced instances. It publishes a `mutation` checkpoint for resume. The previous checkpoint retains the old program. Changing an agent's lifetime replaces the agent in the mutation plan.
 

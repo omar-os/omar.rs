@@ -30,13 +30,15 @@ omarc [--local-imports] --prove input.omar properties.json verdicts.json
 
 ## Bytecode contract
 
-[Bytecode and Instruction](https://github.com/omar-os/omar/blob/main/src/topology.rs) are the Rust wire definitions. `Bytecode` carries `version`, `team`, and `instructions`. Instructions use an `op` discriminator with snake-case names. The VM accepts versions 1 and 2. The compiler emits version 2 when a `spawn_agent` instruction carries a `lifetime` with a `unit` (`task` or `tag`) and a positive `count`. The compiler and VM both check that the backend supports fresh conversations. See [the generated compiler allowlist](https://github.com/omar-os/omar/blob/main/lang/Omar/Backends.lean).
+[Bytecode and Instruction](https://github.com/omar-os/omar/blob/main/src/topology.rs) are the Rust wire definitions. `Bytecode` carries `version`, `team`, and `instructions`. Instructions use an `op` discriminator with snake-case names. The VM accepts versions 1 through 3. The compiler emits version 3 for programs with a deadline handler, version 2 for other programs with an agent lifetime, and version 1 otherwise. A `spawn_agent` lifetime carries a `unit` (`task` or `tag`) and a positive `count`. The compiler and VM both check that the backend supports fresh conversations. See [the generated compiler allowlist](https://github.com/omar-os/omar/blob/main/lang/Omar/Backends.lean).
 
 Instructions describe declarations and connections: instances, agents, ports, imported types, state, parameters, timers, and reactions. They also include plan/control operations. Read the enum for the complete vocabulary rather than copying it into a second specification.
 
 The runtime validates declarations, identifiers, references, types, and topology before execution. Compiler output is not a substitute for runtime validation.
 
 `.omar` source remains canonical. Bytecode can be rebuilt; source is what recovery and live program changes preserve.
+
+A task or native reaction declares its deadline with `within(duration)` after the prompt or Rust body. An optional Rust handler follows the deadline. Reaction instructions encode `within` in nanoseconds and the handler source in `deadline_handler`. See [the language spec](https://github.com/omar-os/omar/blob/main/lang/spec.md).
 
 ## Models and proofs
 

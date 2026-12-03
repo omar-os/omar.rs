@@ -15,6 +15,8 @@ Delivery follows the transport recorded at launch: managed runner sockets, hook 
 
 The backend's `fresh_conversation` capability enables workflow agent lifetimes. The runtime checks the ID reported by the backend against the chosen ID or the run's prior IDs, depending on who assigned it. Backends can supply an additional freshness check. The registry test keeps the Lean compiler's capability list in sync. See [the backend trait and registry](https://github.com/omar-os/omar/blob/main/src/backend/mod.rs).
 
+[The Claude adapter](https://github.com/omar-os/omar/blob/main/src/backend/claude.rs) matches workspace trust options by label prefix and disables Claude Code prompt suggestions for workers.
+
 ## Where behavior is tested
 
 | Layer                                                  | Tests                                                                                                                                                            |
@@ -34,6 +36,8 @@ Integration tests create temporary homes and runtime sessions with dedicated tmu
 [team_sandboxes.py](https://github.com/omar-os/omar/blob/main/tests/ci/team_sandboxes.py) exercises sandbox admission with a fake CLI. It waits for the Codex run's background sandbox creation before stopping the run and checking that a signed-out request creates no sandbox.
 
 [invocation_scope.py](https://github.com/omar-os/omar/blob/main/tests/ci/invocation_scope.py) exercises conversation reuse and reset through workflow runs. [the CLI integration tests](https://github.com/omar-os/omar/blob/main/tests/integration_test.rs) cover session cleanup after failed admission, and [messaging tests](https://github.com/omar-os/omar/blob/main/src/messaging/tests.rs) exercise the gateway with fake runtime and transport implementations.
+
+[agent_retry.py](https://github.com/omar-os/omar/blob/main/tests/ci/agent_retry.py) exercises stalled-worker retries. [deadline_handler.py](https://github.com/omar-os/omar/blob/main/tests/ci/deadline_handler.py) checks agent deadline handlers through run admission.
 
 [omar_upgrade.py](https://github.com/omar-os/omar/blob/main/tests/ci/omar_upgrade.py) uses local release fixtures and a local Git repository to verify build installation and session recovery. [Discord adapter tests](https://github.com/omar-os/omar/blob/main/src/messaging/discord/tests.rs) cover event handling and routing.
 

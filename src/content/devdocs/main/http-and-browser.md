@@ -24,15 +24,17 @@ The HTTP implementation uses TCP streams and blocking connection handlers. Reque
 | `/v1/workspaces`                                      | Saved workflow drafts and properties               |
 | `POST /v1/programs/check`, `/v1/properties/check`     | Compile or check properties without starting a run |
 
+Run admission accepts `retry_seconds` and defaults to 300. Mission Control sends this field from the deploy dialog. See [the request struct](https://github.com/omar-os/omar/blob/main/src/serve.rs) and [the deploy dialog](https://github.com/omar-os/omar/blob/main/web/app/deploy-confirmation.tsx).
+
 Run diagram traffic is relayed through `/v1/runs/{id}/diagram`. Chat updates use the event stream at `GET /v1/chat/events`. Agent terminals use WebSocket routes under `/v1/agents/{name}/terminal`.
 
 The full listener binds loopback. The optional unauthenticated view listener permits `GET /v1/workflow` for the saved workflow. Its `view_refusal` filter blocks writes, workspace access, memory, the approved workflow catalog, and run panel credentials. View terminal WebSockets accept resize messages and drop keystrokes. EA callback routes such as `/v1/agent/reply` resolve their conversation through a token in the request body. See [src/serve.rs](https://github.com/omar-os/omar/blob/main/src/serve.rs) and [src/terminal.rs](https://github.com/omar-os/omar/blob/main/src/terminal.rs).
 
 ## Messaging and workflow review
 
-Slack Socket Mode and Discord Gateway events are normalized for the shared messaging gateway. The gateway checks sender and conversation access, deduplicates events, and calls the runtime HTTP client, which polls for assistant replies and run results. See [slack.rs](https://github.com/omar-os/omar/blob/main/src/messaging/slack.rs), [discord.rs](https://github.com/omar-os/omar/blob/main/src/messaging/discord.rs), [the shared gateway](https://github.com/omar-os/omar/blob/main/src/messaging/mod.rs), and [the runtime client](https://github.com/omar-os/omar/blob/main/src/messaging/runtime.rs).
+Slack Socket Mode and Discord Gateway events are normalized for the shared messaging gateway. The gateway checks sender and conversation access, deduplicates events, and calls the runtime HTTP client, which polls for assistant replies and monitors runs until they leave an active status. See [slack.rs](https://github.com/omar-os/omar/blob/main/src/messaging/slack.rs), [discord.rs](https://github.com/omar-os/omar/blob/main/src/messaging/discord.rs), [the shared gateway](https://github.com/omar-os/omar/blob/main/src/messaging/mod.rs), and [the runtime client](https://github.com/omar-os/omar/blob/main/src/messaging/runtime.rs).
 
-Discord resolves DM channels for the approved users. Optional server access adds a guild and approved parent text channels. The server router checks channel metadata before routing a request, and the runtime client scopes chats by user in DMs and by thread on the server. See [messaging config](https://github.com/omar-os/omar/blob/main/src/messaging/config.rs) and [Discord server routing](https://github.com/omar-os/omar/blob/main/src/messaging/discord/server.rs).
+Discord resolves DM channels for the approved users. Optional server access requires a configured guild and approved parent text channels. A nonempty `discordServer.allowedRoles` requires a matching member role for server access. With an empty role list, the server uses `allowedUsers`, which always governs DMs. The server router checks channel metadata and re-fetches membership when routing role-gated requests. The runtime client scopes chats by user in DMs and by thread on the server. See [messaging config](https://github.com/omar-os/omar/blob/main/src/messaging/config.rs) and [Discord server routing](https://github.com/omar-os/omar/blob/main/src/messaging/discord/server.rs).
 
 | Route | Purpose |
 | --- | --- |
