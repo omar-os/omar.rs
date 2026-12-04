@@ -17,6 +17,8 @@ The backend's `fresh_conversation` capability enables workflow agent lifetimes. 
 
 [The Claude adapter](https://github.com/omar-os/omar/blob/main/src/backend/claude.rs) matches workspace trust options by label prefix and disables Claude Code prompt suggestions for workers.
 
+For topology agents, the Claude adapter adds a `PostToolUse` hook when the launch command supplies no `--settings` and OMAR can resolve its executable. The `claude-hook task-complete` handler ends the turn after an accepted `omar_complete`. A refused completion leaves the turn open for correction. [Claude launch settings](https://github.com/omar-os/omar/blob/main/src/backend/claude.rs), [CLI hook handler](https://github.com/omar-os/omar/blob/main/src/omar.rs)
+
 ## Where behavior is tested
 
 | Layer                                                  | Tests                                                                                                                                                            |
@@ -38,6 +40,8 @@ Integration tests create temporary homes and runtime sessions with dedicated tmu
 [invocation_scope.py](https://github.com/omar-os/omar/blob/main/tests/ci/invocation_scope.py) exercises conversation reuse and reset through workflow runs. [the CLI integration tests](https://github.com/omar-os/omar/blob/main/tests/integration_test.rs) cover session cleanup after failed admission, and [messaging tests](https://github.com/omar-os/omar/blob/main/src/messaging/tests.rs) exercise the gateway with fake runtime and transport implementations.
 
 [agent_retry.py](https://github.com/omar-os/omar/blob/main/tests/ci/agent_retry.py) exercises stalled-worker retries. [deadline_handler.py](https://github.com/omar-os/omar/blob/main/tests/ci/deadline_handler.py) checks agent deadline handlers through run admission.
+
+The Claude contract test runs Claude Code against a mock API and checks turn behavior after both accepted and refused completions. [claude_workflow_contract.py](https://github.com/omar-os/omar/blob/main/tests/ci/claude_workflow_contract.py)
 
 [omar_upgrade.py](https://github.com/omar-os/omar/blob/main/tests/ci/omar_upgrade.py) uses local release fixtures and a local Git repository to verify build installation and session recovery. [Discord adapter tests](https://github.com/omar-os/omar/blob/main/src/messaging/discord/tests.rs) cover event handling and routing.
 

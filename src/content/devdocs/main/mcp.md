@@ -29,10 +29,12 @@ A topology-scoped agent receives only these tools (the server can also expose ba
 omar_pending()
 omar_set_port(task_id, port, value)
 omar_set_state(task_id, name, value)
-omar_complete(task_id, keep?)
+omar_complete(task_id, effects?, keep?)
 ```
 
 `task_id` is an integer identifying a runtime invocation. `omar_pending` recovers outstanding tasks addressed to that agent. Port writes must belong to the invocation's allowed effects; state writes target its team's state. Repeated writes replace earlier buffered values.
+
+The optional `effects` object maps port names to values and buffers each write using the same checks as `omar_set_port`. A refused write stops the call before completion. Earlier accepted writes stay buffered.
 
 Completion validates the final effect snapshot and releases the runtime barrier. Each shared context supplied to the task must be updated or explicitly listed in `keep`. Expired or failed invocations do not retain buffered state writes.
 
