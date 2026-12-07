@@ -77,7 +77,7 @@ const files = `${base}examples/skysynth/`;
     task coder(iter_job) -> changed
     "$(ctx) Role: coding-agent, iteration mode: one change, fast tests, exit. ..."
     check {=bash bash .../delivery_check_wrap.sh tutorial =}
-    within(3h)
+    within(3h) {= panic!("no answer within 3h"); =}
 }`}</code></pre>
 
   <h2>角色</h2>

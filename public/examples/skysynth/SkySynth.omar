@@ -16,7 +16,7 @@ team Kb(ctx : string)[kb_builder : Claude(model = "claude-sonnet-5-5") per task]
 
     task kb_builder(job) -> report
     "$(ctx) Role: kb-builder (brief agents/1-specification/kb-builder.md), first build in ADAPT mode: adopt the reference systems already cloned in the run dir under specification/sources/ and specification/references/ instead of selecting sources; write at most 2 wiki pages into the knowledge base at $SKYDISCOVER_HOME; do not mine PRs or issues. A thin or failed build must not block anything: report what you managed. Then set report to a one-line summary. Context: $(job)"
-    within(1h)
+    within(1h) {= panic!("no answer within 1h"); =}
 }
 
 team Coder(ctx : string)[coder : Codex per task]
@@ -29,12 +29,12 @@ team Coder(ctx : string)[coder : Codex per task]
 
     task coder(boot_job) -> booted
     "$(ctx) Role: coding-agent, bootstrap mode (brief agents/2-synthesis-loop/coding-agent.md): build synthesis/evaluator/interface/ and synthesis/evaluator/benchmark/ (benchmark = workload.py replay on the tutorial cache, app_hit_rate, seeded) and an unscored first candidate in synthesis/impl/; it never becomes the trusted reference. Context: $(boot_job). Then set booted to a one-line summary."
-    within(2h)
+    within(2h) {= panic!("no answer within 2h"); =}
 
     task coder(iter_job) -> changed
     "$(ctx) Role: coding-agent, iteration mode: one change, fast tests, exit. Read plan.md ## Brief and ## Learnings (the critic feedback so far) and make the single change the brief asks for in synthesis/impl/. Your completion is checked by SkySynth's delivery hook (every kept test via run_tests.py --run): if it refuses, fix synthesis/impl/ so every kept test passes, change nothing else, and complete again. Previous feedback: $(iter_job). Then set changed to a one-line summary."
     check {=bash bash /home/you/skysynth/delivery_check_wrap.sh tutorial =}
-    within(3h)
+    within(3h) {= panic!("no answer within 3h"); =}
 }
 
 team Synth(ctx : string)[
@@ -103,7 +103,7 @@ team Synth(ctx : string)[
 
     task lead(start) -> kbstatus
     "$(ctx) Role: lead, Step 1 of SKILL.md Phase 1 (read it). The user ask is: $(start). Run spec.paths run tutorial-cache is already done (the run dir exists); write task.md in it with front matter domain: cache (and no checked_by key), read the knowledge base read-only, state and record the line knowledge base: cache, N tests, M findings, P wiki pages in the decision log, and do NOT run the spec-builder yourself. Then set kbstatus to a one-line summary."
-    within(1h)
+    within(1h) {= panic!("no answer within 1h"); =}
 
     action kbstatus_ok : string
     reaction(kbstatus) -> kbstatus_ok {=
@@ -114,7 +114,7 @@ team Synth(ctx : string)[
 
     task spec(kbstatus_ok) -> disc
     "$(ctx) Role: spec-builder, mode discovery (brief agents/1-specification/spec-builder.md). Ground the cache domain in the reference systems. Context: $(kbstatus_ok). Then set disc to a one-line summary."
-    within(2h)
+    within(2h) {= panic!("no answer within 2h"); =}
 
     action disc_ok : string
     reaction(disc) -> disc_ok {=
@@ -125,7 +125,7 @@ team Synth(ctx : string)[
 
     task lead(disc_ok) -> settled
     "$(ctx) Role: lead, Step 2 of SKILL.md: settle every property question the sources or the task determine with decisions set ... --by ai --note, leave an optimization target out of the questions, then run decisions <run> answer so each still-open question gets its declared default (the operator is answering with defaults in this smoke run). Do not ask anyone anything. Discovery said: $(disc_ok). Then set settled to a one-line summary."
-    within(1h)
+    within(1h) {= panic!("no answer within 1h"); =}
 
     action settled_ok : string
     reaction(settled) -> settled_ok {=
@@ -136,7 +136,7 @@ team Synth(ctx : string)[
 
     task spec(settled_ok) -> env
     "$(ctx) Role: spec-builder, mode environment (the score is a rate, so measure the resource limit and the ceiling for tutorial workload.py: FIFO baseline app_hit_rate is about 0.3886; the named workload is workload.py replay() so skip workload mode). Context: $(settled_ok). Then set env to a one-line summary."
-    within(2h)
+    within(2h) {= panic!("no answer within 2h"); =}
 
     action env_ok : string
     reaction(env) -> env_ok {=
@@ -149,7 +149,7 @@ team Synth(ctx : string)[
 
     task spec(env_ok) -> req
     "$(ctx) Role: spec-builder, mode requirements (the kb-builder is running in parallel with you and writes only under the knowledge base). Context: $(env_ok). Then set req to a one-line summary."
-    within(2h)
+    within(2h) {= panic!("no answer within 2h"); =}
 
     action req_ok : string
     reaction(req) -> req_ok {=
@@ -185,7 +185,7 @@ team Synth(ctx : string)[
     action fixed_ok : string
     task spec(fixfail) -> fixed
     "$(ctx) Role: spec-builder, repair: run check failed with the output below; re-run the mode that owns each missing file (discovery for references, environment for the environment card) and nothing else. Output: $(fixfail). Then set fixed to a one-line summary."
-    within(1h)
+    within(1h) {= panic!("no answer within 1h"); =}
     reaction(fixed) -> fixed_ok {=
         let o = std::process::Command::new("/home/you/skysynth/helper.sh").args(["tutorial", "after", "spec-repair", "0"]).output().unwrap();
         if !o.status.success() { panic!("after spec-repair failed"); }
@@ -194,7 +194,7 @@ team Synth(ctx : string)[
 
     task spec(go) -> hard
     "$(ctx) Role: spec-builder, mode hardening (writes cards/properties.json). Context: $(go). Then set hard to a one-line summary."
-    within(1h)
+    within(1h) {= panic!("no answer within 1h"); =}
 
     action hard_ok : string
     reaction(hard) -> hard_ok {=
@@ -205,7 +205,7 @@ team Synth(ctx : string)[
 
     task planner(hard_ok) -> plan0
     "$(ctx) Role: planner, seed mode (brief agents/2-synthesis-loop/planner.md): write synthesis/plan.md. Context: $(hard_ok). Then set plan0 to a one-line summary."
-    within(1h)
+    within(1h) {= panic!("no answer within 1h"); =}
 
     action plan0_ok : string
     reaction(plan0) -> plan0_ok {=
@@ -225,7 +225,7 @@ team Synth(ctx : string)[
 
     task evaluator(boot_ok) -> refdone
     "$(ctx) Role: evaluator, mode correctness (brief agents/2-synthesis-loop/evaluator.md): write the trusted reference, mutants, and the kept tests with synthesis/tests/test.sh; every kept test passes validate_test.py. Keep the suite small (3 to 5 tests). Context: $(boot_ok). Then set refdone to a one-line summary."
-    within(2h)
+    within(2h) {= panic!("no answer within 2h"); =}
 
     action refdone_ok : string
     reaction(refdone) -> refdone_ok {=
@@ -260,7 +260,7 @@ team Synth(ctx : string)[
 
     task evaluator(gated) -> scored
     "$(ctx) Role: evaluator, mode performance (brief agents/2-synthesis-loop/evaluator.md): measure at the scored configuration, append the leaderboard row (and the FIFO baseline row), take a held-out draw with seed=123 before --became-best, write the checkpoint with spec.checkpoint snapshot right after the leaderboard append. Context: $(gated). Then set scored to a one-line summary."
-    within(2h)
+    within(2h) {= panic!("no answer within 2h"); =}
 
     // Measured, then the mechanical audit decision (SKILL.md: new best, or first candidate to beat the baseline).
     reaction(scored) -> to_audit?, to_critic?, status? {=
@@ -277,7 +277,7 @@ team Synth(ctx : string)[
 
     task auditor(to_audit) -> audited
     "$(ctx) Role: auditor (brief agents/2-synthesis-loop/auditor.md), per-iteration pass (mechanical audit decision said run): audit the candidate in synthesis/impl/ against the kept tests and the spec for reward hacks (smoke: one round, at most 2 probes), add any confirmed finding through the findings CLI, and stamp with spec.checkpoint stamp-audit. Measured state and decision: $(to_audit). Then set audited to a one-line summary."
-    within(2h)
+    within(2h) {= panic!("no answer within 2h"); =}
 
     action audited_ok : string
     reaction(audited) -> audited_ok {=
@@ -288,7 +288,7 @@ team Synth(ctx : string)[
 
     task critic(to_critic, audited_ok) -> feedback
     "$(ctx) Role: critic (brief agents/2-synthesis-loop/critic.md). Read the leaderboard and plan.md, write ranked file:line feedback, append this iteration to plan.md ## Learnings only. Do not edit code. The Learnings append is the only file you write. Measured state: $(to_critic) $(audited_ok). Then set feedback to a one-line summary."
-    within(45min)
+    within(45min) {= panic!("no answer within 45min"); =}
 
     action feedback_ok : string
     reaction(feedback) -> feedback_ok {=
@@ -307,7 +307,7 @@ team Synth(ctx : string)[
 
     task auditor(to_final_audit) -> final_audited
     "$(ctx) Role: auditor (brief agents/2-synthesis-loop/auditor.md), mode completeness/coverage on the delivered candidate (smoke: one round, at most 2 probes): add any confirmed finding through the findings CLI and ALWAYS write the stamp with spec.checkpoint stamp-audit so run finish can proceed. Stamp state: $(to_final_audit). Then set final_audited to a one-line summary."
-    within(2h)
+    within(2h) {= panic!("no answer within 2h"); =}
 
     action final_audited_ok : string
     reaction(final_audited) -> final_audited_ok {=
@@ -319,7 +319,7 @@ team Synth(ctx : string)[
     task lead(to_report, final_audited_ok) -> reported
     "$(ctx) Role: lead, final step: write report.md in the run dir (the lead writes it). It must contain the text k of N iterations, the reason the loop ended, the best score against the 0.3886 FIFO baseline, and say this is a scoped smoke run (production-ready not claimed; the security/reliability/attack lenses and the proof path were not run; audit decisions are in /home/you/skysynth/tutorial/audit-decisions.log). Context: $(to_report) $(final_audited_ok). Then set reported to a one-line summary."
     check {=bash bash /home/you/skysynth/delivery_check_wrap.sh tutorial =}
-    within(1h)
+    within(1h) {= panic!("no answer within 1h"); =}
 
     reaction(reported) -> result?, status? {=
         let a = std::process::Command::new("/home/you/skysynth/helper.sh").args(["tutorial", "after", "lead-final", "1"]).output().unwrap();

@@ -4,6 +4,7 @@ repetitive gate reactions are the same everywhere, so they are written once here
 Usage: python3 gen.py /path/to/skydiscover [--stub]   (--stub swaps every backend for Stub into *Stub.omar copies)
 Programs, helpers and run state live next to this file; the generated programs carry absolute paths for this machine."""
 import os
+import re
 import sys
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -532,7 +533,13 @@ main SkySynthProof {{
     return out
 
 
+def handled(program):
+    """Every `within` needs a handler. Each task here requires its effect, so missing the
+    deadline fails the run, as an unanswered required effect always has."""
+    return re.sub(r"^(\s*)within\((\w+)\)$", r'\1within(\2) {= panic!("no answer within \2"); =}', program, flags=re.M)
+
+
 suffix = "Stub" if STUB else ""
-open(f"{BASE}/SkySynth{suffix}.omar", "w").write(tutorial())
-open(f"{BASE}/SkySynthProof{suffix}.omar", "w").write(proof())
+open(f"{BASE}/SkySynth{suffix}.omar", "w").write(handled(tutorial()))
+open(f"{BASE}/SkySynthProof{suffix}.omar", "w").write(handled(proof()))
 print("wrote", suffix or "real")
