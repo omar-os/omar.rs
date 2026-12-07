@@ -16,7 +16,7 @@ The HTTP implementation uses TCP streams and blocking connection handlers. Reque
 | `GET /health`                                         | Runtime health and protocol information            |
 | `POST /v1/runs`                                       | Admit source and inputs as a run                   |
 | `GET /v1/runs`, `GET /v1/runs/{id}`                   | List runs or read a run record                     |
-| `POST /v1/runs/{id}/pause`, `/resume`, `/stop`        | Control execution                                  |
+| `POST /v1/runs/{id}/pause`, `/resume`, `/stop`, `/hard-stop` | Control execution. Hard stop interrupts the current tag. |
 | `GET /v1/runs/{id}/program`, `/snapshot`, `/timeline` | Inspect source and execution                       |
 | `GET /v1/runs/{id}/checkpoints`                       | Inspect recovery points                            |
 | `POST /v1/runs/{id}/rollback`, `/mutate`              | Restore or change a run                            |
@@ -34,7 +34,7 @@ The full listener binds loopback. The optional unauthenticated view listener per
 
 Slack Socket Mode and Discord Gateway events are normalized for the shared messaging gateway. The gateway checks sender and conversation access, deduplicates events, and calls the runtime HTTP client, which polls for assistant replies and monitors runs until they leave an active status. See [slack.rs](https://github.com/omar-os/omar/blob/main/src/messaging/slack.rs), [discord.rs](https://github.com/omar-os/omar/blob/main/src/messaging/discord.rs), [the shared gateway](https://github.com/omar-os/omar/blob/main/src/messaging/mod.rs), and [the runtime client](https://github.com/omar-os/omar/blob/main/src/messaging/runtime.rs).
 
-Discord uses `allowedUsers` for DM access. Server access requires a configured guild and approved parent text channels. `discordServer.allowAllMembers` defaults to `false`. When enabled, it admits human members in those channels. In restricted mode, `discordServer.allowedRoles` requires a matching role when the list is nonempty, and an empty list falls back to `allowedUsers`. The router checks channel metadata and re-fetches membership for role-gated requests. The runtime client scopes chats by user in DMs and by thread on the server. [Messaging config](https://github.com/omar-os/omar/blob/main/src/messaging/config.rs), [Discord server routing](https://github.com/omar-os/omar/blob/main/src/messaging/discord/server.rs)
+Discord uses `allowedUsers` for DM access. Server access requires the configured guild and either an approved parent text channel or a matching `discordServer.allowedRoles` role. With `allowAllMembers` enabled, human members can use approved channels. With the default `false`, members must match a configured role or, if the role list is empty, appear in `allowedUsers`. The router verifies channel metadata and re-fetches membership when access depends on a role. The runtime client scopes chats by user in DMs and by thread on the server. [Messaging config](https://github.com/omar-os/omar/blob/main/src/messaging/config.rs), [Discord server routing](https://github.com/omar-os/omar/blob/main/src/messaging/discord/server.rs)
 
 | Route | Purpose |
 | --- | --- |
@@ -51,6 +51,8 @@ The connector scopes chat and approval requests with the `/chats/{id}` prefix. B
 [src/protocol.rs](https://github.com/omar-os/omar/blob/main/src/protocol.rs) generates the TypeScript contract under Rust tests and checks that the committed output matches. Change the Rust wire definitions when changing shared types.
 
 Runtime notices arrive on the chat event stream with role `assistant` and the optional `runtime: true` flag. [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) displays these notices while preserving the assistant's turn state.
+
+Mission Control batches diagram events by animation frame, with a timer fallback and immediate updates for lifecycle events. The observer coalesces snapshot and response-panel refreshes and aborts its requests on disconnect, including when switching workflows. [Run observer](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx), [request coalescer](https://github.com/omar-os/omar/blob/main/web/app/lib/coalesce.ts)
 
 The [diagram canvas](https://github.com/omar-os/omar/blob/main/web/app/diagram/diagram-canvas.tsx) lays out run snapshots with ELK. Each trigger and effect edge meets its own port on the task card. Logical actions use a triangle marked `L`.
 

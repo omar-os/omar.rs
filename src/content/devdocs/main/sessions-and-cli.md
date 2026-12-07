@@ -20,7 +20,7 @@ The session-facing commands are implemented in [src/sessions.rs](https://github.
 | `down`                         | Pause workflows and stop the runtime                            |
 | `rm`                           | Remove a runtime and its state                                  |
 
-Follow the command enum for the remaining agent, workspace, checkpoint, and backend commands rather than treating this table as a full CLI reference.
+The session client sends `omar stop <deployment>` as the `stop` control operation. With `--hard`, it sends `hard_stop` to interrupt the current tag. [CLI dispatch](https://github.com/omar-os/omar/blob/main/src/sessions.rs)
 
 `omar run` reads source and imported files before creating a scratch session. When no runtime is selected, it creates a session for that run and cleans it up on failed admission or when a foreground run completes, stops, or fails. A paused run keeps its session.
 
