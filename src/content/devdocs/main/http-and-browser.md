@@ -1,0 +1,57 @@
+---
+title: "HTTP and browser"
+order: 3
+---
+
+## Long-lived admission
+
+[src/serve.rs](https://github.com/omar-os/omar/blob/main/src/serve.rs) implements `Serve`: it accepts programs, compiles them, supervises runs on worker threads, and keeps run records. It outlives individual runs. Each run also has a diagram server, implemented in [src/diagram.rs](https://github.com/omar-os/omar/blob/main/src/diagram.rs).
+
+The HTTP implementation uses TCP streams and blocking connection handlers. Request/response structs and route dispatch in `serve.rs` are the source of truth for payloads.
+
+## Route families
+
+| Route                                                 | Purpose                                            |
+| ----------------------------------------------------- | -------------------------------------------------- |
+| `GET /health`                                         | Runtime health and protocol information            |
+| `POST /v1/runs`                                       | Admit source and inputs as a run                   |
+| `GET /v1/runs`, `GET /v1/runs/{id}`                   | List runs or read a run record                     |
+| `POST /v1/runs/{id}/pause`, `/resume`, `/stop`        | Control execution                                  |
+| `GET /v1/runs/{id}/program`, `/snapshot`, `/timeline` | Inspect source and execution                       |
+| `GET /v1/runs/{id}/checkpoints`                       | Inspect recovery points                            |
+| `POST /v1/runs/{id}/rollback`, `/mutate`              | Restore or change a run                            |
+| `/v1/chat`, `/v1/chats`                               | Messages and conversation lifecycle                |
+| `/v1/workspaces`                                      | Saved workflow drafts and properties               |
+| `POST /v1/programs/check`, `/v1/properties/check`     | Compile or check properties without starting a run |
+
+Run admission accepts `retry_seconds` and defaults to 300. Mission Control sends this field from the deploy dialog. See [the request struct](https://github.com/omar-os/omar/blob/main/src/serve.rs) and [the deploy dialog](https://github.com/omar-os/omar/blob/main/web/app/deploy-confirmation.tsx).
+
+Run diagram traffic is relayed through `/v1/runs/{id}/diagram`. Chat updates use the event stream at `GET /v1/chat/events`. Agent terminals use WebSocket routes under `/v1/agents/{name}/terminal`.
+
+The full listener binds loopback. The optional unauthenticated view listener permits `GET /v1/workflow` for the saved workflow. Its `view_refusal` filter blocks writes, workspace access, memory, the approved workflow catalog, and run panel credentials. View terminal WebSockets accept resize messages and drop keystrokes. EA callback routes such as `/v1/agent/reply` resolve their conversation through a token in the request body. See [src/serve.rs](https://github.com/omar-os/omar/blob/main/src/serve.rs) and [src/terminal.rs](https://github.com/omar-os/omar/blob/main/src/terminal.rs).
+
+## Messaging and workflow review
+
+Slack Socket Mode and Discord Gateway events are normalized for the shared messaging gateway. The gateway checks sender and conversation access, deduplicates events, and calls the runtime HTTP client, which polls for assistant replies and monitors runs until they leave an active status. See [slack.rs](https://github.com/omar-os/omar/blob/main/src/messaging/slack.rs), [discord.rs](https://github.com/omar-os/omar/blob/main/src/messaging/discord.rs), [the shared gateway](https://github.com/omar-os/omar/blob/main/src/messaging/mod.rs), and [the runtime client](https://github.com/omar-os/omar/blob/main/src/messaging/runtime.rs).
+
+Discord uses `allowedUsers` for DM access. Server access requires a configured guild and approved parent text channels. `discordServer.allowAllMembers` defaults to `false`. When enabled, it admits human members in those channels. In restricted mode, `discordServer.allowedRoles` requires a matching role when the list is nonempty, and an empty list falls back to `allowedUsers`. The router checks channel metadata and re-fetches membership for role-gated requests. The runtime client scopes chats by user in DMs and by thread on the server. [Messaging config](https://github.com/omar-os/omar/blob/main/src/messaging/config.rs), [Discord server routing](https://github.com/omar-os/omar/blob/main/src/messaging/discord/server.rs)
+
+| Route | Purpose |
+| --- | --- |
+| `POST /v1/chats/messaging` | Find or create a chat for a messaging identity |
+| `POST /v1/chat/approve` | Consume a proposal by sequence in its chat and submit it through run admission |
+| `GET /v1/workflows` | List approved workflow requests saved in chat history |
+
+The connector scopes chat and approval requests with the `/chats/{id}` prefix. Both connectors present proposed designs for review and bind approval to the requester. The server checks that the proposal is current and can be consumed only once. Run admission saves requests that match a submitted design to the catalog. Saved workflow requests from Slack or a Discord server thread are submitted in the requesting conversation's runtime chat. See [proposal handling](https://github.com/omar-os/omar/blob/main/src/messaging/proposal.rs), [route handlers](https://github.com/omar-os/omar/blob/main/src/serve.rs), and [chat history](https://github.com/omar-os/omar/blob/main/src/chat_history.rs).
+
+## Browser contract
+
+[runtime-client.ts](https://github.com/omar-os/omar/blob/main/web/app/lib/runtime-client.ts) implements browser requests and terminal URLs. [protocol.ts](https://github.com/omar-os/omar/blob/main/web/app/lib/protocol.ts) contains protocol handling; [protocol-generated.ts](https://github.com/omar-os/omar/blob/main/web/app/lib/protocol-generated.ts) contains generated Rust wire types and runtime vocabularies.
+
+[src/protocol.rs](https://github.com/omar-os/omar/blob/main/src/protocol.rs) generates the TypeScript contract under Rust tests and checks that the committed output matches. Change the Rust wire definitions when changing shared types.
+
+Runtime notices arrive on the chat event stream with role `assistant` and the optional `runtime: true` flag. [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) displays these notices while preserving the assistant's turn state.
+
+The [diagram canvas](https://github.com/omar-os/omar/blob/main/web/app/diagram/diagram-canvas.tsx) lays out run snapshots with ELK. Each trigger and effect edge meets its own port on the task card. Logical actions use a triangle marked `L`.
+
+The standalone browser entry is [web/spa/main.tsx](https://github.com/omar-os/omar/blob/main/web/spa/main.tsx). The optional Cargo `ui` feature embeds the prebuilt `web/dist/spa` bundle through [src/web_assets.rs](https://github.com/omar-os/omar/blob/main/src/web_assets.rs); a plain Rust build does not require Node. Build commands live in [web/package.json](https://github.com/omar-os/omar/blob/main/web/package.json).

@@ -1,0 +1,61 @@
+---
+title: "Backends and tests"
+order: 8
+---
+
+## Backend boundary
+
+[src/backend/mod.rs](https://github.com/omar-os/omar/blob/main/src/backend/mod.rs) defines the `Backend` trait and registry. Adapter files implement command detection, launch preparation, readiness, delivery, and conversation handling. Start here when adding a backend or changing an agent launch contract.
+
+[src/manager/mod.rs](https://github.com/omar-os/omar/blob/main/src/manager/mod.rs) combines prompts and MCP launch context with backend launch commands. [src/tmux/client.rs](https://github.com/omar-os/omar/blob/main/src/tmux/client.rs) supplies tmux operations; [src/backend_runner.rs](https://github.com/omar-os/omar/blob/main/src/backend_runner.rs) supports managed backend execution.
+
+Delivery follows the transport recorded at launch: managed runner sockets, hook spools, or backend-specific channels such as the Codex app server and opencode HTTP API. Readiness failures can return `NotReady` for retry before sending. The registry's delivery code reports channel failures without falling back to typing into the terminal composer.
+
+[src/backend/connect.rs](https://github.com/omar-os/omar/blob/main/src/backend/connect.rs) and [src/backend/connection.rs](https://github.com/omar-os/omar/blob/main/src/backend/connection.rs) manage backend connection/setup state. The deterministic [stub backend](https://github.com/omar-os/omar/blob/main/src/backend/stub.rs) supports tests without a live model.
+
+The backend's `fresh_conversation` capability enables workflow agent lifetimes. The runtime checks the ID reported by the backend against the chosen ID or the run's prior IDs, depending on who assigned it. Backends can supply an additional freshness check. The registry test keeps the Lean compiler's capability list in sync. See [the backend trait and registry](https://github.com/omar-os/omar/blob/main/src/backend/mod.rs).
+
+[The Claude adapter](https://github.com/omar-os/omar/blob/main/src/backend/claude.rs) matches workspace trust options by label prefix and disables Claude Code prompt suggestions for workers.
+
+For topology agents, the Claude adapter adds a `PostToolUse` hook when the launch command supplies no `--settings` and OMAR can resolve its executable. The `claude-hook task-complete` handler ends the turn after an accepted `omar_complete`. A refused completion leaves the turn open for correction. [Claude launch settings](https://github.com/omar-os/omar/blob/main/src/backend/claude.rs), [CLI hook handler](https://github.com/omar-os/omar/blob/main/src/omar.rs)
+
+## Where behavior is tested
+
+| Layer                                                  | Tests                                                                                                                                                            |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rust data structures, VM, routes, tool scope, delivery | Inline `#[cfg(test)]` modules beside implementation                                                                                                              |
+| CLI and tmux sessions                                  | [tests/integration_test.rs](https://github.com/omar-os/omar/blob/main/tests/integration_test.rs)                                                                 |
+| Compiler                                               | [lang/Tests.lean](https://github.com/omar-os/omar/blob/main/lang/Tests.lean)                                                                                     |
+| Runtime contracts and recovery                         | [tests/ci](https://github.com/omar-os/omar/tree/main/tests/ci)                                                                                                   |
+| Workflow fixtures                                      | [tests/topology](https://github.com/omar-os/omar/tree/main/tests/topology)                                                                                       |
+| Browser protocol, rendering, and end-to-end behavior   | [web/tests](https://github.com/omar-os/omar/tree/main/web/tests), [web/playwright.config.ts](https://github.com/omar-os/omar/blob/main/web/playwright.config.ts) |
+| Pi adapter JavaScript                                  | [src/backend/pi/test](https://github.com/omar-os/omar/tree/main/src/backend/pi/test)                                                                             |
+
+Integration tests create temporary homes and runtime sessions with dedicated tmux servers. They require tmux. Compiler and workflow tests also need the Lean toolchain; fixtures and test scripts show which compiler path or backend each test expects.
+
+[src/test_tmux.rs](https://github.com/omar-os/omar/blob/main/src/test_tmux.rs) gives the Rust unit-test binary and its children a private `TMUX_TMPDIR` and clears inherited `TMUX` and `TMUX_PANE`. It kills those servers at exit and sweeps leftovers from dead test processes at startup.
+
+[team_sandboxes.py](https://github.com/omar-os/omar/blob/main/tests/ci/team_sandboxes.py) exercises sandbox admission with a fake CLI. It waits for the Codex run's background sandbox creation before stopping the run and checking that a signed-out request creates no sandbox.
+
+[invocation_scope.py](https://github.com/omar-os/omar/blob/main/tests/ci/invocation_scope.py) exercises conversation reuse and reset through workflow runs. [the CLI integration tests](https://github.com/omar-os/omar/blob/main/tests/integration_test.rs) cover session cleanup after failed admission, and [messaging tests](https://github.com/omar-os/omar/blob/main/src/messaging/tests.rs) exercise the gateway with fake runtime and transport implementations.
+
+[agent_retry.py](https://github.com/omar-os/omar/blob/main/tests/ci/agent_retry.py) exercises stalled-worker retries. [deadline_handler.py](https://github.com/omar-os/omar/blob/main/tests/ci/deadline_handler.py) checks agent deadline handlers through run admission.
+
+The Claude contract test runs Claude Code against a mock API and checks turn behavior after both accepted and refused completions. [claude_workflow_contract.py](https://github.com/omar-os/omar/blob/main/tests/ci/claude_workflow_contract.py)
+
+[omar_upgrade.py](https://github.com/omar-os/omar/blob/main/tests/ci/omar_upgrade.py) uses local release fixtures and a local Git repository to verify build installation and session recovery. [Discord adapter tests](https://github.com/omar-os/omar/blob/main/src/messaging/discord/tests.rs) cover event handling and routing.
+
+## Build and validation entry points
+
+The Rust package declares a minimum Rust version of 1.89 in [Cargo.toml](https://github.com/omar-os/omar/blob/main/Cargo.toml). Lean targets and the test driver are in [lang/lakefile.lean](https://github.com/omar-os/omar/blob/main/lang/lakefile.lean); the Lean version is pinned in [lang/lean-toolchain](https://github.com/omar-os/omar/blob/main/lang/lean-toolchain).
+
+```sh
+cargo check --all-targets
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test -- --test-threads=1
+```
+
+From `lang/`, `lake build` builds the compiler/library and `lake test` runs the compiler tests. Browser scripts are in [web/package.json](https://github.com/omar-os/omar/blob/main/web/package.json), including `build:spa`, `test`, and `test:e2e`.
+
+Use [CI workflows](https://github.com/omar-os/omar/tree/main/.github/workflows) for the exact toolchain setup and test matrix. Rust tests also check that the generated browser protocol matches the committed TypeScript.
