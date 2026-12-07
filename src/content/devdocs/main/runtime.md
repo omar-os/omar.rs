@@ -23,9 +23,15 @@ The Lean compiler captures native Rust bodies as source. [src/reaction.rs](https
 
 Shared contexts are string state associated with selected agents. Their values and directives are included in task context, and completion requires an update or explicit preservation.
 
+## Completion checks
+
+A task's `check` runs in the instance workspace after completion validates the task’s effect contract and shared contexts. The script runs under Bash with `-euo pipefail`. `OMAR_EFFECTS` points to a JSON file with the buffered port values. The task's deadline also bounds the check, and stalled-worker retries are suspended while it runs. File changes from the script stay in the workspace even when completion is refused. [Check runner](https://github.com/omar-os/omar/blob/main/src/check.rs), [invocation registry](https://github.com/omar-os/omar/blob/main/src/topology.rs)
+
+Checks run inside the sandbox for sandboxed workers. The runtime rejects checks for sandboxed Web tasks and for direct backends such as Jev. Check results are recorded in `checks.jsonl` and published on the diagram stream for the step inspector. [Runtime](https://github.com/omar-os/omar/blob/main/src/topology.rs), [step inspector](https://github.com/omar-os/omar/blob/main/web/app/step-inspector.tsx)
+
 ## Deadlines and retries
 
-`within` sets the invocation deadline. An invocation without it has no workflow deadline. On expiry, the runtime discards unfinished writes and runs the optional Rust deadline handler with the original triggers and state. The handler has no deadline of its own and its effects must satisfy the original contract. It can call `request_stop()` to stop at the end of the tag. Without a handler, expiry supplies no effects, so it fails the run if the contract requires a write. Sandboxed runs execute handlers in the team's sandbox. See [the execution loop](https://github.com/omar-os/omar/blob/main/src/topology.rs) and [Rust reaction execution](https://github.com/omar-os/omar/blob/main/src/reaction.rs).
+`within` sets the invocation deadline. An invocation without it has no workflow deadline. On expiry, the runtime discards unfinished writes and runs the Rust deadline handler with the original triggers and state. The handler has no deadline of its own and its effects must satisfy the original contract. It can call `request_stop()` to stop at the end of the tag. For older bytecode without a handler, expiry supplies no effects and fails the run if the contract requires a write. Sandboxed runs execute handlers in the team's sandbox. See [the execution loop](https://github.com/omar-os/omar/blob/main/src/topology.rs) and [Rust reaction execution](https://github.com/omar-os/omar/blob/main/src/reaction.rs).
 
 A stalled terminal worker gets a reminder after one retry interval and is replaced on later retries. If the reminder fails, the runtime can replace the worker immediately. Replacement discards its buffered writes and hands the same invocation to the new worker. Web tasks are exempt from retries. Jev requests use the invocation's `within` budget when present and otherwise have a 20-second request timeout governed by the adapter's error policy. See [the invocation executor](https://github.com/omar-os/omar/blob/main/src/topology.rs) and [the Jev adapter](https://github.com/omar-os/omar/blob/main/src/backend/jev.rs).
 
@@ -37,7 +43,9 @@ The first invocation in each window starts a worker. The runtime verifies its co
 
 ## Control and observation
 
-[src/deploy.rs](https://github.com/omar-os/omar/blob/main/src/deploy.rs) defines deployment lifecycle states and control operations. A pause takes effect at a tag boundary and produces a durable checkpoint. The runner exits; resume starts a new runner from that checkpoint.
+[src/deploy.rs](https://github.com/omar-os/omar/blob/main/src/deploy.rs) defines deployment lifecycle states and control operations. A pause takes effect at a tag boundary and produces a durable checkpoint. The runner exits, and resume starts a new runner from that checkpoint.
+
+Graceful stop waits for the current tag to finish. Hard stop can escalate a pending pause or stop. It abandons in-flight invocations, cancels running reactions, and terminates workers. The interrupted tag's port and state writes are discarded. The deployment ends as `CANCELLED`, the HTTP run status is `hard_stopped`, and the diagram emits `run_hard_stopped`. [Runtime](https://github.com/omar-os/omar/blob/main/src/topology.rs), [HTTP run control](https://github.com/omar-os/omar/blob/main/src/serve.rs)
 
 [src/diagram.rs](https://github.com/omar-os/omar/blob/main/src/diagram.rs) defines snapshots, events, and the observer interface used by diagram clients. [src/serve.rs](https://github.com/omar-os/omar/blob/main/src/serve.rs) maintains the externally visible run record and relays diagram requests.
 

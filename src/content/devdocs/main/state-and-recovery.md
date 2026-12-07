@@ -15,6 +15,8 @@ Three mechanisms preserve different parts of a run:
 
 A workspace is a per-instance working directory with immutable Git-backed snapshots. File versioning alone does not capture execution state.
 
+A fresh run runs each team's `setup` script once per instance before launching agents. Setup runs in the instance workspace, inside the sandbox when configured, and a failure ends startup. Setup logs and summaries go under the runner’s `setup/` directory, which is inside the VM for sandboxed runs. Resume restores workspace files without rerunning setup. [Setup runner](https://github.com/omar-os/omar/blob/main/src/setup.rs), [runtime](https://github.com/omar-os/omar/blob/main/src/topology.rs)
+
 Checkpoints are captured at completed tag boundaries, when no invocation is in flight. Queued tags include their payloads. Workspace contents stay in Git history; the checkpoint references their versions. Publication stages, validates, fsyncs, and renames the checkpoint so a partial directory is not advertised as complete.
 
 The default automatic checkpoint period is one physical hour. Policy can instead follow logical time or every tag, or disable periodic capture. Pause still captures a recovery point.
@@ -33,9 +35,9 @@ The server can revisit the latest failed or completed run when the assistant res
 
 ## Live program changes
 
-[src/mutation.rs](https://github.com/omar-os/omar/blob/main/src/mutation.rs) applies program changes to a paused run. The Lean compiler computes a plan from the two sources with `omarc --diff`; [Omar.Mutation](https://github.com/omar-os/omar/blob/main/lang/Omar/Mutation.lean) defines the diff machinery. For the old source in a diff, the compiler also accepts the legacy placement of `within` before the prompt or body. See [the compiler](https://github.com/omar-os/omar/blob/main/lang/Omar/Compiler.lean).
+[src/mutation.rs](https://github.com/omar-os/omar/blob/main/src/mutation.rs) applies program changes to a paused run. The Lean compiler computes a plan from the two sources with `omarc --diff`; [Omar.Mutation](https://github.com/omar-os/omar/blob/main/lang/Omar/Mutation.lean) defines the diff machinery. For the old source in a diff, the compiler accepts legacy `within` clauses before the prompt or body and clauses without a handler. See [the compiler](https://github.com/omar-os/omar/blob/main/lang/Omar/Compiler.lean).
 
-The runtime checks that the plan transforms the old bytecode into the new program before applying it. It carries the checkpoint forward: dropping queued events for removed ports/timers, applying state changes, arming new timers, and creating fresh workspaces for replaced instances. It publishes a `mutation` checkpoint for resume. The previous checkpoint retains the old program. Changing an agent's lifetime replaces the agent in the mutation plan.
+The runtime checks that the plan transforms the old bytecode into the new program before applying it. It carries the checkpoint forward: dropping queued events for removed ports/timers, applying state changes, arming new timers, and creating fresh workspaces for replaced instances. It publishes a `mutation` checkpoint for resume. The previous checkpoint retains the old program. Changing an agent's lifetime replaces the agent in the mutation plan. Added or replaced instances run their setup before the mutation checkpoint is published. Sandboxed mutations that would need to run setup are rejected.
 
 ## Sandbox boundary
 

@@ -19,6 +19,8 @@ The backend's `fresh_conversation` capability enables workflow agent lifetimes. 
 
 For topology agents, the Claude adapter adds a `PostToolUse` hook when the launch command supplies no `--settings` and OMAR can resolve its executable. The `claude-hook task-complete` handler ends the turn after an accepted `omar_complete`. A refused completion leaves the turn open for correction. [Claude launch settings](https://github.com/omar-os/omar/blob/main/src/backend/claude.rs), [CLI hook handler](https://github.com/omar-os/omar/blob/main/src/omar.rs)
 
+When a team declares `setup`, the topology launcher trusts the instance workspace and enables project hooks for its Codex agents. [Topology launcher](https://github.com/omar-os/omar/blob/main/src/topology.rs), [Codex adapter](https://github.com/omar-os/omar/blob/main/src/backend/codex.rs)
+
 ## Where behavior is tested
 
 | Layer                                                  | Tests                                                                                                                                                            |
@@ -41,6 +43,8 @@ Integration tests create temporary homes and runtime sessions with dedicated tmu
 
 [agent_retry.py](https://github.com/omar-os/omar/blob/main/tests/ci/agent_retry.py) exercises stalled-worker retries. [deadline_handler.py](https://github.com/omar-os/omar/blob/main/tests/ci/deadline_handler.py) checks agent deadline handlers through run admission.
 
+The [stub completion fixture](https://github.com/omar-os/omar/blob/main/tests/ci/completion_check_stub.omar) exercises a refused completion followed by a passing check. [Workspace setup tests](https://github.com/omar-os/omar/blob/main/tests/ci/workspace_setup.py) exercise setup through run admission, and [deployment lifecycle tests](https://github.com/omar-os/omar/blob/main/tests/deployment_lifecycle_test.rs) cover hard stop. The [workflow-switching browser test](https://github.com/omar-os/omar/blob/main/web/tests/e2e/switch-flood.spec.ts) exercises a flood of diagram events.
+
 The Claude contract test runs Claude Code against a mock API and checks turn behavior after both accepted and refused completions. [claude_workflow_contract.py](https://github.com/omar-os/omar/blob/main/tests/ci/claude_workflow_contract.py)
 
 [omar_upgrade.py](https://github.com/omar-os/omar/blob/main/tests/ci/omar_upgrade.py) uses local release fixtures and a local Git repository to verify build installation and session recovery. [Discord adapter tests](https://github.com/omar-os/omar/blob/main/src/messaging/discord/tests.rs) cover event handling and routing.
@@ -58,4 +62,4 @@ cargo test -- --test-threads=1
 
 From `lang/`, `lake build` builds the compiler/library and `lake test` runs the compiler tests. Browser scripts are in [web/package.json](https://github.com/omar-os/omar/blob/main/web/package.json), including `build:spa`, `test`, and `test:e2e`.
 
-Use [CI workflows](https://github.com/omar-os/omar/tree/main/.github/workflows) for the exact toolchain setup and test matrix. Rust tests also check that the generated browser protocol matches the committed TypeScript.
+Use [CI workflows](https://github.com/omar-os/omar/tree/main/.github/workflows) for the exact toolchain setup and test matrix. The Ubuntu build is required by the CI Success job. The macOS build runs as an optional job. [CI workflow](https://github.com/omar-os/omar/blob/main/.github/workflows/ci.yml)

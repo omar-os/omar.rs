@@ -38,7 +38,9 @@ The runtime validates declarations, identifiers, references, types, and topology
 
 `.omar` source remains canonical. Bytecode can be rebuilt; source is what recovery and live program changes preserve.
 
-A task or native reaction declares its deadline with `within(duration)` after the prompt or Rust body. An optional Rust handler follows the deadline. Reaction instructions encode `within` in nanoseconds and the handler source in `deadline_handler`. See [the language spec](https://github.com/omar-os/omar/blob/main/lang/spec.md).
+A task or native reaction can declare a deadline with `within(duration)` followed by a required Rust handler. Reaction instructions encode `within` in nanoseconds and store the Rust source in `deadline_handler`. The VM still accepts older bytecode with a deadline and no handler.
+
+A team's `setup {=bash … =}` is stored as `setup` on each of its `declare_instance` instructions. A task's `check {=bash … =}` is stored as `check` on its reaction instruction. Tasks can put the check on either side of the deadline clause. See [the language spec](https://github.com/omar-os/omar/blob/main/lang/spec.md).
 
 ## Models and proofs
 

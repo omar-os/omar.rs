@@ -36,6 +36,6 @@ omar_complete(task_id, effects?, keep?)
 
 The optional `effects` object maps port names to values and buffers each write using the same checks as `omar_set_port`. A refused write stops the call before completion. Earlier accepted writes stay buffered.
 
-Completion validates the final effect snapshot and releases the runtime barrier. Each shared context supplied to the task must be updated or explicitly listed in `keep`. Expired or failed invocations do not retain buffered state writes.
+Completion validates the final effect snapshot. Each shared context supplied to the task must be updated or explicitly listed in `keep`. If the task declares a check, writes are frozen while it runs. A passing check releases the buffered writes and the runtime barrier. If the check fails while the task is still active, the call returns its output tail and leaves the writes buffered for another completion attempt. Expired or failed invocations lose their buffered writes.
 
 The receiving invocation registry and ownership/type checks live in [src/topology.rs](https://github.com/omar-os/omar/blob/main/src/topology.rs). For workers with a `per` lifetime, the launch context supplies an attempt key. The runtime uses it to ensure that a worker can see and answer only invocations for its own conversation window.
