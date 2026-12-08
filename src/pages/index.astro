@@ -1,463 +1,484 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
-import AgentMachineHero from "../components/AgentMachineHero.astro";
+import MachineTopology from "../components/MachineTopology.astro";
+import CoordinationExample from "../components/CoordinationExample.astro";
+import "../styles/landing.css";
+const base = import.meta.env.BASE_URL;
 ---
 
-<BaseLayout
-  title="Home"
-  description="Deploy deterministic, verifiable, programmable agentic workflows."
->
-  <AgentMachineHero lang="en" />
-
-  <!-- Features -->
-  <section class="features">
-    <div class="container">
-      <h2 class="section-title">Features</h2>
-      <div class="features-grid">
-        <div class="feature-card">
-          <h3>📜 Explicit coordination contracts</h3>
-          <p>
-            Declare typed inputs and outputs, triggers, and permitted output
-            writes. OMAR provides system-level determinism for scheduling and
-            handoffs, with compiler validation and runtime enforcement of output
-            contracts.
-          </p>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#190f23" />
+    <meta
+      name="description"
+      content="OMAR brings system-level determinism to multi-agent workflows. Define agent roles and connections, inspect execution, and verify coordination rules."
+    />
+    <link rel="icon" href={base + "omar-favicon.png"} />
+    <title>Home | OMAR</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to Content</a>
+    <header class="site-header" id="top">
+      <div class="container nav-bar">
+        <a class="logo" href="#top" aria-label="OMAR home">
+          <img alt="OMAR" src={base + "landing/omar-logo.png"} />
+        </a>
+        <div class="desktop-nav">
+          <nav aria-label="Primary navigation">
+            <a href="#coordination">How It Works</a>
+            <a href={base + "docs/"}> Docs </a>
+            <a href={base + "blog/"}>Blog</a>
+            <a
+              class="nav-icon-link"
+              href="https://discord.gg/X76PSzmfWr"
+              aria-label="Discord"
+            >
+              <img alt="" src={base + "landing/discord.png"} />
+            </a>
+            <a
+              class="nav-icon-link"
+              href="https://github.com/omar-os/omar"
+              aria-label="GitHub"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.71.5.1.68-.22.68-.49 0-.24-.01-1.05-.01-1.9-2.78.62-3.37-1.21-3.37-1.21-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.36-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0 1 12 6.96a9.3 9.3 0 0 1 2.5.35c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.06.36.32.68.95.68 1.92 0 1.38-.01 2.49-.01 2.83 0 .27.18.59.69.49A10.25 10.25 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z"
+                >
+                </path>
+              </svg>
+            </a>
+            <a class="button small" href="#get-started">Get Started</a>
+          </nav>
         </div>
-        <div class="feature-card">
-          <h3>🤝 Mixed agent teams</h3>
-          <p>
-            Put Claude Code, Codex, Cursor, OpenCode, Antigravity, and Pi in the
-            same workflow. Choose a backend for each role using the <a
-              href="/docs/">supported agent backends</a
-            >.
-          </p>
-        </div>
-        <div class="feature-card">
-          <h3>🪆 Teams within teams</h3>
-          <p>
-            Compose reusable, parameterized teams into deeper hierarchies. Build
-            pipelines, parallel branches, and feedback loops with explicit
-            connections between them.
-          </p>
-        </div>
-        <div class="feature-card">
-          <h3>🔎 Live visibility and direct access</h3>
-          <p>
-            Follow execution status and values in Mission Control's live
-            diagram. Open an individual agent's terminal to inspect its session
-            and interact directly.
-          </p>
-        </div>
-        <div class="feature-card">
-          <h3>🧠 Model heterogeneity</h3>
-          <p>
-            Combine fast System I models such as Jev with System II reasoning
-            models in the same workflow.
-          </p>
-        </div>
-        <div class="feature-card">
-          <h3>⏯️ Checkpointed workflows</h3>
-          <p>
-            Pause and resume workflows at well-defined checkpoints between
-            logical tags.
-          </p>
-        </div>
-        <div class="feature-card">
-          <h3>🛠️ Flexible sessions and familiar tools</h3>
-          <p>
-            Run long-lived or task-specific agents, with terminal access and the <code
-              >tmux</code
-            > controls you already use.
-          </p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Demo -->
-  <section class="demo">
-    <div class="container">
-      <figure class="demo-figure">
-        {
-          /* Silent screen capture, so it may autoplay muted and loop the way
-             the terminal cast beside it does. `playsinline` keeps iOS from
-             taking it fullscreen; controls are there because it runs for three
-             minutes and nobody should have to watch it from the top. */
-        }
-        <video
-          src={`${import.meta.env.BASE_URL}video/hierarchy.mp4`}
-          poster={`${import.meta.env.BASE_URL}video/hierarchy-poster.jpg`}
-          width="1280"
-          height="694"
-          autoplay
-          muted
-          loop
-          playsinline
-          controls
-          preload="metadata"></video>
-        <figcaption>Mission Control</figcaption>
-      </figure>
-      <figure class="demo-figure">
-        <iframe
-          title="Terminal UI demo"
-          src="https://asciinema.org/a/946195/iframe?autoplay=1&loop=1&speed=2&theme=asciinema"
-          allowfullscreen
-          loading="lazy"
-          scrolling="no"></iframe>
-        <figcaption>Terminal UI</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <!-- Quick Start -->
-  <section class="quickstart">
-    <div class="container">
-      <h2 class="section-title">Quick Start</h2>
-      <div class="install-methods">
-        <div class="install-tabs">
-          <button class="install-tab active" data-tab="oneliner"
-            >One-Liner</button
+        <div class="mobile-actions">
+          <a class="button small" href="#get-started">Get Started</a>
+          <button
+            class="menu-button"
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+            aria-label="Open menu"
           >
-          <button class="install-tab" data-tab="brew">Homebrew</button>
-          <button class="install-tab" data-tab="source">From Source</button>
-        </div>
-        <div class="install-panel active" id="panel-oneliner">
-          <pre><code><span class="prompt">$</span> curl -fsSL https://omar.rs/install.sh | sh</code></pre>
-          <p class="install-note">
-            Works on macOS and Linux. Installs all binaries to <code
-              >/usr/local/bin</code
-            >.
-          </p>
-        </div>
-        <div class="install-panel" id="panel-brew">
-          <pre><code><span class="prompt">$</span> brew install omar-os/omar/omar</code></pre>
-          <p class="install-note">
-            Automatically installs tmux as a dependency.
-          </p>
-        </div>
-        <div class="install-panel" id="panel-source">
-          <pre><code><span class="prompt">$</span> git clone https://github.com/omar-os/omar.git
-<span class="prompt">$</span> cd omar && make install</code></pre>
-          <p class="install-note">
-            Requires Rust 1.89+, GNU Make, Node.js 22.13+, and elan.
-          </p>
+            <i> </i>
+            <i> </i>
+          </button>
         </div>
       </div>
-      <div class="steps">
-        <div class="step">
-          <div class="step-num">1</div>
-          <div class="step-content">
-            <h3>Prerequisites</h3>
-            <p>
-              tmux 3.0+, Git, and at least one agent backend:
+      <div class="mobile-menu" id="mobile-menu" hidden>
+        <div class="container">
+          <nav aria-label="Mobile navigation">
+            <a href="#coordination">How It Works</a>
+            <a href={base + "docs/"}> Docs </a>
+            <a href={base + "blog/"}>Blog</a>
+            <a href="https://discord.gg/X76PSzmfWr"> Discord </a>
+            <a href="https://github.com/omar-os/omar">GitHub</a>
+          </nav>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <section class="section hero" id="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <h1>Open-Source Runtime for Agent Workflows</h1>
+            <p class="hero-text">
+              OMAR brings <strong>system-level determinism</strong> to multi-agent
+              workflows. Compiled rules define how tasks are scheduled, how results
+              are routed, and what each step may publish. Follow execution in a live
+              visual interface and formally check selected properties of the workflow
+              model.
+            </p>
+            <div class="actions">
+              <a class="button hero-primary-action" href="#get-started">
+                Get Started <span aria-hidden="true">↗</span>
+              </a>
               <a
-                href="https://docs.anthropic.com/en/docs/agents-and-tools/claude-code/overview"
-                >Claude Code</a
-              >,
-              <a href="https://developers.openai.com/codex/cli">Codex CLI</a>,
-              <a href="https://github.com/anomalyco/opencode">Opencode</a>,
-              <a href="https://cursor.com/cli">Cursor CLI</a>, or
-              <a href="https://antigravity.google/product/antigravity-cli"
-                >Google Antigravity CLI</a
-              >.
+                class="button secondary hero-github-action"
+                href="https://github.com/omar-os/omar"
+              >
+                GitHub <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <p class="benefits">
+              System-Level Determinism · Explicit Contracts · Visible Execution
+            </p>
+          </div>
+          <div class="diagram-panel hero-diagram">
+            <div class="panel-top">
+              <span class="technical">Agent Workflow</span>
+              <span class="panel-meta">
+                Coordinator · Research · Builder · Release
+              </span>
+              <span class="workflow-pan-hint" aria-hidden="true"
+                >Swipe to explore ↔</span
+              >
+            </div>
+            <div
+              class="hero-workflow-frame"
+              tabindex="0"
+              role="region"
+              aria-label="Animated agent workflow"
+            >
+              <MachineTopology framed />
+            </div>
+            <p class="caption">
+              Planning dispatches research and implementation in parallel before
+              evidence, review, and release.
             </p>
           </div>
         </div>
-        <div class="step">
-          <div class="step-num">2</div>
-          <div class="step-content">
-            <h3>Launch Mission Control</h3>
-            <pre><code><span class="prompt">$</span> omar up -s dev --web</code></pre>
+        <div class="container supported">
+          <div class="supported-agents">
+            <span class="technical">Supported Coding Agents</span>
+            <div class="agent-logos">
+              <img
+                alt="Claude Code"
+                title="Claude Code"
+                src={base + "landing/claude-code.png"}
+              />
+              <img alt="Codex" title="Codex" src={base + "landing/codex.png"} />
+              <img
+                class="cursor-logo"
+                alt="Cursor"
+                title="Cursor"
+                src={base + "landing/cursor.png"}
+              />
+              <img
+                class="opencode-logo"
+                alt="OpenCode"
+                title="OpenCode"
+                src={base + "landing/opencode.png"}
+              />
+              <img
+                alt="Antigravity"
+                title="Antigravity"
+                src={base + "landing/antigravity.png"}
+              />
+              <img alt="Pi" title="Pi" src={base + "landing/pi.png"} />
+            </div>
+          </div>
+          <div class="berkeley-origin">
+            <span class="technical">Born at Berkeley</span>
+            <img
+              alt="University of California, Berkeley"
+              src={base + "landing/berkeley.png"}
+            />
+          </div>
+        </div>
+      </section>
+      <div class="omar-below-fold">
+        <CoordinationExample />
+        <section class="below-section use-cases" id="workflows">
+          <div class="container">
+            <div class="below-heading align-left">
+              <p class="below-eyebrow">How OMAR Works</p>
+              <h2>Build, Run, and Inspect Agent Teams</h2>
+              <p>
+                Describe the work, assemble your agent team, and follow its
+                execution from setup to results.
+              </p>
+            </div>
+            <div class="use-case-grid">
+              <article class="use-case-card">
+                <span>01 / Team Setup</span>
+                <h3>Build</h3>
+                <p>
+                  Describe what the team should do and choose an agent for each
+                  role. Review the generated program and team diagram before
+                  starting.
+                </p>
+                <dl>
+                  <dt>What You Get</dt>
+                  <dd>An agent team configured for your task</dd>
+                </dl>
+                <a href="#get-started">
+                  Create Your First Team <span aria-hidden="true">↗</span>
+                </a>
+              </article>
+              <article class="use-case-card">
+                <span>02 / Execution</span>
+                <h3>Run</h3>
+                <p>
+                  Confirm the team to start. OMAR schedules its tasks and routes
+                  results between agents according to the connections you
+                  defined.
+                </p>
+                <dl>
+                  <dt>What You Get</dt>
+                  <dd>Coordinated execution across your agents</dd>
+                </dl>
+                <a href="https://github.com/omar-os/omar">
+                  Explore the Runtime <span aria-hidden="true">↗</span>
+                </a>
+              </article>
+              <article class="use-case-card">
+                <span>03 / Visibility</span>
+                <h3>Inspect</h3>
+                <p>
+                  Follow live task status, inspect results, and open individual
+                  agent sessions. Use that visibility to understand what
+                  happened and refine the team.
+                </p>
+                <dl>
+                  <dt>What You Get</dt>
+                  <dd>Visibility into task status, outputs, and sessions</dd>
+                </dl>
+                <a href={base + "docs/"}>
+                  Read the Docs <span aria-hidden="true">↗</span>
+                </a>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section class="below-section scoped-verification" id="verification">
+          <div class="container verification-grid">
+            <div>
+              <p class="below-eyebrow">System-Level Determinism</p>
+              <h2>Control How Your Agents Work Together</h2>
+              <p>
+                As agents work together, the rules for what runs next and where
+                results go become critical. OMAR makes those rules explicit and
+                enforces them during execution, keeping coordination under your
+                control even when model responses vary.
+              </p>
+              <a
+                class="below-link"
+                href="https://github.com/omar-os/omar/blob/main/lang/spec.md"
+              >
+                Explore the Coordination Model <span aria-hidden="true">→</span>
+              </a>
+            </div>
+            <figure class="verification-screenshot">
+              <img
+                alt="Animated OMAR Mission Control view showing the completed Restock Planner workflow topology, connected agent tasks, ports, and run timeline."
+                src={base + "landing/mission-control-topology.gif"}
+                width="1660"
+                height="900"
+                loading="lazy"
+              />
+              <figcaption>Actual OMAR Interface · Workflow Topology</figcaption>
+            </figure>
+          </div>
+        </section>
+        <section class="below-section agent-faq" id="faq">
+          <div class="container faq-grid">
+            <div class="below-heading align-left">
+              <p class="below-eyebrow">Technical FAQ</p>
+              <h2>Technical Questions, Clear Answers</h2>
+            </div>
+            <div>
+              <details>
+                <summary>
+                  Is OMAR Another Coding Agent?<span aria-hidden="true">+</span>
+                </summary>
+                <p>
+                  OMAR coordinates coding agents. Existing backends perform the
+                  tasks; OMAR defines their roles, connections, inputs, outputs,
+                  and coordination rules.
+                </p>
+              </details>
+              <details>
+                <summary>
+                  What Does System-Level Determinism Mean?<span
+                    aria-hidden="true"
+                  >
+                    +
+                  </span>
+                </summary>
+                <p>
+                  Task scheduling and coordination follow compiled rules, with
+                  declared output contracts enforced during execution. Agent
+                  responses and external tool actions can still vary.
+                </p>
+              </details>
+              <details>
+                <summary>
+                  What Can OMAR Verify?<span aria-hidden="true">+</span>
+                </summary>
+                <p>
+                  Selected properties of a defined coordination model, under
+                  stated assumptions. A proof of those properties does not
+                  automatically establish that generated code, all runtime
+                  components, or external actions are correct.
+                </p>
+              </details>
+              <details>
+                <summary>
+                  Can Agent Teams Include Review or Human Input?<span
+                    aria-hidden="true"
+                  >
+                    +
+                  </span>
+                </summary>
+                <p>
+                  A team can include review tasks and human input through
+                  declared connections. Review quality, the identity of the
+                  person providing input, and actions outside those modeled
+                  connections require separate controls.
+                </p>
+              </details>
+              <details>
+                <summary>
+                  Can I Pause and Resume a Team Run?<span aria-hidden="true">
+                    +
+                  </span>
+                </summary>
+                <p>
+                  OMAR supports checkpoints at defined logical boundaries.
+                  Closing the visual interface leaves the background session
+                  running. External tool effects are not automatically rolled
+                  back.
+                </p>
+              </details>
+              <details>
+                <summary>
+                  Which Coding Agents Can I Use?<span aria-hidden="true">
+                    +
+                  </span>
+                </summary>
+                <p>
+                  Use the current compatibility documentation for supported
+                  backends and their capabilities.
+                </p>
+              </details>
+            </div>
+          </div>
+        </section>
+        <section class="below-section below-closing" id="get-started">
+          <span class="anchor-alias" id="start"> </span>
+          <div class="container">
+            <p class="below-eyebrow">Define · Inspect · Adapt</p>
+            <h2>Build Your First Agent Team</h2>
             <p>
-              Opens the web UI in your browser. Describe a workflow, confirm the
-              program it drafts, and watch the run on a live diagram. Closing
-              the browser leaves the session running.
+              Define how your agents work together, inspect their execution, and
+              adapt the team to your task.
             </p>
+            <div class="cta-quickstart" id="cta-quickstart">
+              <div class="cta-quickstart-heading">
+                <div>
+                  <span class="below-eyebrow">Quick Start</span>
+                  <h3>Install OMAR and Open Mission Control</h3>
+                </div>
+                <a href={base + "docs/"}>
+                  View the Full Setup Guide <span aria-hidden="true">→</span>
+                </a>
+              </div>
+              <div class="cta-quickstart-grid">
+                <div class="install-column">
+                  <div
+                    class="install-tabs"
+                    role="tablist"
+                    aria-label="Installation method"
+                  >
+                    <button
+                      type="button"
+                      id="install-0"
+                      role="tab"
+                      aria-selected="true"
+                      tabindex="0"
+                      aria-controls="install-panel"
+                    >
+                      One-Liner
+                    </button>
+                    <button
+                      type="button"
+                      id="install-1"
+                      role="tab"
+                      aria-selected="false"
+                      tabindex="-1"
+                      aria-controls="install-panel"
+                    >
+                      Homebrew
+                    </button>
+                    <button
+                      type="button"
+                      id="install-2"
+                      role="tab"
+                      aria-selected="false"
+                      tabindex="-1"
+                      aria-controls="install-panel"
+                    >
+                      From Source
+                    </button>
+                  </div>
+                  <div
+                    class="install-panel"
+                    id="install-panel"
+                    role="tabpanel"
+                    aria-labelledby="install-0"
+                  >
+                    <pre
+                      tabindex="0">
+<code>curl -fsSL https://omar.rs/install.sh | sh</code>
+</pre>
+                    <button type="button"> Copy </button>
+                    <p>
+                      Recommended for macOS and Linux. Installs OMAR binaries to
+                      /usr/local/bin.
+                    </p>
+                    <span class="sr-only" aria-live="polite">Copy</span>
+                  </div>
+                </div>
+                <ol class="quick-steps">
+                  <li>
+                    <span>1</span>
+                    <div>
+                      <h4>Check the Prerequisites</h4>
+                      <p>
+                        macOS or Linux, Git, tmux 3.0+, and one supported
+                        coding-agent backend.
+                      </p>
+                    </div>
+                  </li>
+                  <li>
+                    <span>2</span>
+                    <div>
+                      <h4>Launch Mission Control</h4>
+                      <pre>
+<code>omar up -s dev
+omar attach -s dev --web</code>
+</pre>
+                      <p>
+                        Starts a background session and opens the web interface.
+                      </p>
+                    </div>
+                  </li>
+                  <li>
+                    <span>3</span>
+                    <div>
+                      <h4>Use the Terminal UI</h4>
+                      <pre>
+<code>omar attach -s dev --tui</code>
+</pre>
+                    </div>
+                  </li>
+                </ol>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="step">
-          <div class="step-num">3</div>
-          <div class="step-content">
-            <h3>Or drive it from the terminal</h3>
-            <pre><code><span class="prompt">$</span> omar attach -s dev --tui</code></pre>
-            <p>
-              Attach to the same session in tmux. <code>omar down -s dev</code> stops
-              and keeps it; <code>omar rm -s dev</code> removes it and its state.
-            </p>
+        </section>
+        <footer>
+          <div class="container footer-grid">
+            <div>
+              <a class="logo" href="#top" aria-label="OMAR home">
+                <img alt="OMAR" src={base + "landing/omar-logo.png"} />
+              </a>
+              <p>Open-source coordination for agent workflows.</p>
+            </div>
+            <nav aria-label="Footer navigation">
+              <a href={base + "docs/"}>Docs</a>
+              <a href="https://github.com/omar-os/omar"> GitHub </a>
+              <a href={base + "blog/"}>Blog</a>
+            </nav>
+            <p class="license">BSD 3-Clause License<br />© OMAR</p>
           </div>
-        </div>
+        </footer>
       </div>
-    </div>
-  </section>
-</BaseLayout>
-
-<style>
-  .prompt {
-    color: var(--text-dim);
-    user-select: none;
-  }
-
-  /* Demo */
-  .demo {
-    padding: clamp(3rem, 6vw, 5rem) 0 4rem;
-  }
-
-  .demo .container {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem;
-    align-items: start;
-  }
-
-  .demo-figure {
-    min-width: 0;
-    margin: 0;
-  }
-
-  .demo figcaption {
-    margin-top: 0.75rem;
-    text-align: center;
-    font-size: 0.85rem;
-    color: var(--text-dim);
-    letter-spacing: 0.02em;
-  }
-
-  .demo video,
-  .demo iframe {
-    display: block;
-    width: 100%;
-    border: 1px solid rgba(140, 99, 242, 0.38);
-    border-radius: var(--radius);
-    overflow: hidden;
-    background: #000;
-    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
-  }
-
-  /* Its own aspect ratio, so nothing jumps while it loads. */
-  .demo video,
-  .demo iframe {
-    height: auto;
-    aspect-ratio: 1280 / 694;
-  }
-
-  /* Features */
-  .features {
-    padding: 4rem 0;
-    border-top: 1px solid var(--border);
-    background: var(--bg-surface);
-  }
-
-  .section-title {
-    font-size: 1.5rem;
-    margin-bottom: 2.5rem;
-    font-weight: 600;
-    color: var(--text-bright);
-  }
-
-  .features-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.5rem;
-  }
-
-  .feature-card {
-    padding: 1.5rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: linear-gradient(
-      145deg,
-      rgba(252, 247, 240, 0.035),
-      rgba(140, 99, 242, 0.07)
-    );
-    transition:
-      border-color 0.15s ease,
-      transform 0.15s ease,
-      background 0.15s ease;
-  }
-
-  .feature-card:hover {
-    border-color: var(--border-hover);
-    background: var(--accent-soft);
-    transform: translateY(-2px);
-  }
-
-  .feature-card h3 {
-    font-size: 0.95rem;
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-    color: var(--text-bright);
-  }
-
-  .feature-card p {
-    font-size: 0.875rem;
-    color: var(--text-dim);
-    line-height: 1.6;
-  }
-
-  /* Quick Start */
-  .quickstart {
-    padding: 4rem 0;
-    border-top: 1px solid var(--border);
-  }
-
-  .quickstart .container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .install-methods {
-    max-width: 600px;
-    width: 100%;
-    margin-bottom: 3rem;
-    padding: 1.25rem;
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
-
-  .install-tabs {
-    display: flex;
-    gap: 0;
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 1.25rem;
-  }
-
-  .install-tab {
-    background: none;
-    border: none;
-    color: var(--text-dim);
-    font-size: 0.875rem;
-    padding: 0.6rem 1rem;
-    cursor: pointer;
-    border-bottom: 2px solid transparent;
-    font-family: inherit;
-    transition:
-      color 0.15s,
-      border-color 0.15s;
-  }
-
-  .install-tab:hover {
-    color: var(--text-bright);
-  }
-
-  .install-tab.active {
-    color: var(--accent-bright);
-    border-bottom-color: var(--accent);
-    font-weight: 500;
-  }
-
-  .install-panel {
-    display: none;
-  }
-
-  .install-panel.active {
-    display: block;
-  }
-
-  .install-note {
-    font-size: 0.825rem;
-    color: var(--text-dim);
-    margin-top: 0.75rem;
-  }
-
-  .steps {
-    max-width: 600px;
-    display: flex;
-    flex-direction: column;
-    gap: 1.75rem;
-  }
-
-  .step {
-    display: flex;
-    gap: 1.25rem;
-    align-items: flex-start;
-  }
-
-  .step-num {
-    flex-shrink: 0;
-    width: 2rem;
-    height: 2rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--accent-soft);
-    border: 1px solid rgba(140, 99, 242, 0.52);
-    color: var(--accent-bright);
-    font-weight: 600;
-    border-radius: 50%;
-    font-size: 0.85rem;
-  }
-
-  .step-content {
-    flex: 1;
-  }
-
-  .step-content h3 {
-    font-size: 1rem;
-    margin-bottom: 0.35rem;
-    color: var(--text-bright);
-    font-weight: 600;
-  }
-
-  .step-content p {
-    color: var(--text);
-    font-size: 0.875rem;
-    line-height: 1.6;
-  }
-
-  .step-content pre {
-    margin-top: 0.5rem;
-  }
-
-  /* Responsive */
-  @media (max-width: 768px) {
-    .demo .container {
-      grid-template-columns: 1fr;
-      gap: 2rem;
-    }
-
-    .features-grid {
-      grid-template-columns: 1fr;
-    }
-
-    .step {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-  }
-
-  @media (min-width: 769px) and (max-width: 960px) {
-    .features-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  @media (max-width: 480px) {
-    .install-methods {
-      padding: 1rem;
-    }
-
-    .install-tab {
-      flex: 1;
-      padding-inline: 0.35rem;
-    }
-  }
-</style>
-
+    </main>
+  </body>
+</html>
 <script>
-  document.querySelectorAll(".install-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      document
-        .querySelectorAll(".install-tab")
-        .forEach((t) => t.classList.remove("active"));
-      document
-        .querySelectorAll(".install-panel")
-        .forEach((p) => p.classList.remove("active"));
-      tab.classList.add("active");
-      document
-        .getElementById(`panel-${tab.dataset.tab}`)
-        ?.classList.add("active");
-    });
-  });
+  import "../lib/landing";
 </script>
