@@ -62,4 +62,4 @@ cargo test -- --test-threads=1
 
 From `lang/`, `lake build` builds the compiler/library and `lake test` runs the compiler tests. Browser scripts are in [web/package.json](https://github.com/omar-os/omar/blob/main/web/package.json), including `build:spa`, `test`, and `test:e2e`.
 
-Use [CI workflows](https://github.com/omar-os/omar/tree/main/.github/workflows) for the exact toolchain setup and test matrix. The Ubuntu build is required by the CI Success job. The macOS build runs as an optional job. [CI workflow](https://github.com/omar-os/omar/blob/main/.github/workflows/ci.yml)
+The CI Success job requires the Ubuntu build. The optional macOS build uses `continue-on-error: true` so a build failure can leave the workflow run successful. See the workflow for toolchain setup and the test matrix. [CI workflow](https://github.com/omar-os/omar/blob/main/.github/workflows/ci.yml)
