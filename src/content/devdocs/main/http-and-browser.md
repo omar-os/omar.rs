@@ -18,9 +18,13 @@ The HTTP implementation uses TCP streams and blocking connection handlers. Reque
 | `GET /v1/runs`, `GET /v1/runs/{id}`                   | List runs or read a run record                     |
 | `POST /v1/runs/{id}/pause`, `/resume`, `/stop`, `/hard-stop` | Control execution. Hard stop interrupts the current tag. |
 | `GET /v1/runs/{id}/program`, `/snapshot`, `/timeline` | Inspect source and execution                       |
+| `GET /v1/traces`                                     | List current runs and older runs with recorded traces |
+| `GET /v1/runs/{id}/trace/{cursor}`                   | Page through recorded events from a byte offset, starting at `0` |
+| `GET /v1/runs/{id}/trace/invocations/{segment}/{task}` | Read invocation evidence                           |
 | `GET /v1/runs/{id}/checkpoints`                       | Inspect recovery points                            |
 | `POST /v1/runs/{id}/rollback`, `/mutate`              | Restore or change a run                            |
 | `/v1/chat`, `/v1/chats`                               | Messages and conversation lifecycle                |
+| `POST /v1/chat/attachments`, `GET /v1/chat/attachments/{name}` | Upload image bytes or read a saved chat image |
 | `/v1/workspaces`                                      | Saved workflow drafts and properties               |
 | `POST /v1/programs/check`, `/v1/properties/check`     | Compile or check properties without starting a run |
 
@@ -52,8 +56,14 @@ The connector scopes chat and approval requests with the `/chats/{id}` prefix. B
 
 Runtime notices arrive on the chat event stream with role `assistant` and the optional `runtime: true` flag. [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) displays these notices while preserving the assistant's turn state.
 
+`POST /v1/chat` accepts messages during an assistant turn and passes them to backend delivery. Mission Control marks a message as queued while the turn ahead of it is still running. The composer sends each quote as a blockquote with its optional comment. Uploads return an absolute path in the chat's state directory. The composer includes that path in the message, and the transcript loads the image by its generated filename. [Chat routes](https://github.com/omar-os/omar/blob/main/src/serve.rs), [composer format](https://github.com/omar-os/omar/blob/main/web/app/lib/composer.ts), [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx)
+
 Mission Control batches diagram events by animation frame, with a timer fallback and immediate updates for lifecycle events. The observer coalesces snapshot and response-panel refreshes and aborts its requests on disconnect, including when switching workflows. [Run observer](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx), [request coalescer](https://github.com/omar-os/omar/blob/main/web/app/lib/coalesce.ts)
 
 The [diagram canvas](https://github.com/omar-os/omar/blob/main/web/app/diagram/diagram-canvas.tsx) lays out run snapshots with ELK. Each trigger and effect edge meets its own port on the task card. Logical actions use a triangle marked `L`.
+
+The trace explorer reads journal pages and fetches invocation evidence for the selected firing. When shown beside the topology, the selection highlights the reaction and its trigger nodes and edges. [Trace explorer](https://github.com/omar-os/omar/blob/main/web/app/trace-explorer.tsx), [event projection](https://github.com/omar-os/omar/blob/main/web/app/lib/run-trace.ts)
+
+The step inspector edits a task prompt in the workflow draft while the workflow is idle. The source helper replaces the prompt span and clears stale title and description tags. Mission Control validates the result through `POST /v1/programs/check` before saving the draft. [Step inspector](https://github.com/omar-os/omar/blob/main/web/app/step-inspector.tsx), [source editing](https://github.com/omar-os/omar/blob/main/web/app/lib/step-source.ts), [draft validation](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx)
 
 The standalone browser entry is [web/spa/main.tsx](https://github.com/omar-os/omar/blob/main/web/spa/main.tsx). The optional Cargo `ui` feature embeds the prebuilt `web/dist/spa` bundle through [src/web_assets.rs](https://github.com/omar-os/omar/blob/main/src/web_assets.rs); a plain Rust build does not require Node. Build commands live in [web/package.json](https://github.com/omar-os/omar/blob/main/web/package.json).

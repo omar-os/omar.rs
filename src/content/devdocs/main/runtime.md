@@ -51,4 +51,8 @@ Graceful stop waits for the current tag to finish. Hard stop can escalate a pend
 
 The run logs worker windows to `attempts.jsonl`. Diagram snapshots include agent lifetimes and the latest record for each window. An `agent_attempt` event updates a window by attempt ID. See [the diagram publisher](https://github.com/omar-os/omar/blob/main/src/diagram.rs).
 
+Served runs record diagram events in a capped JSON Lines journal. Each row carries the event, a segment ID, and monotonic elapsed time within that segment. Resuming appends a new segment. At tag boundaries, `queue_changed` reports changes to the earliest 100 pending tags. [Trace journal](https://github.com/omar-os/omar/blob/main/src/trace.rs), [diagram publisher](https://github.com/omar-os/omar/blob/main/src/diagram.rs), [execution loop](https://github.com/omar-os/omar/blob/main/src/topology.rs)
+
+Invocation evidence is stored by segment and task ID. It can include executor outcomes, runtime tool calls, and provider turn summaries when the backend runner reports them. [Evidence storage](https://github.com/omar-os/omar/blob/main/src/trace.rs), [backend runner](https://github.com/omar-os/omar/blob/main/src/backend_runner.rs)
+
 For persistence, mutation, and the distinction between file snapshots and runtime checkpoints, continue to [state and recovery](state-and-recovery.md).
