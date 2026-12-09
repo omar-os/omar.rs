@@ -47,6 +47,8 @@ The [stub completion fixture](https://github.com/omar-os/omar/blob/main/tests/ci
 
 The Claude contract test runs Claude Code against a mock API and checks turn behavior after both accepted and refused completions. [claude_workflow_contract.py](https://github.com/omar-os/omar/blob/main/tests/ci/claude_workflow_contract.py)
 
+The Codex shared-home test uses a local provider to check that event delivery preserves terminal drafts. It waits for the draft to reappear after a redraw and checks that the provider never received it. [codex_shared_home.py](https://github.com/omar-os/omar/blob/main/tests/ci/codex_shared_home.py)
+
 [omar_upgrade.py](https://github.com/omar-os/omar/blob/main/tests/ci/omar_upgrade.py) uses local release fixtures and a local Git repository to verify build installation and session recovery. [Discord adapter tests](https://github.com/omar-os/omar/blob/main/src/messaging/discord/tests.rs) cover event handling and routing.
 
 ## Build and validation entry points
