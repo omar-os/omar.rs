@@ -21,15 +21,14 @@ const isZh = lang.startsWith("zh");
 const base = import.meta.env.BASE_URL;
 
 const sidebarItems = isZh
-  ? [
-      { href: `${base}zh/docs/`, label: "快速开始" },
-      { href: `${base}zh/docs/examples/skysynth/`, label: "示例：SkySynth" },
-    ]
+  ? [{ href: `${base}zh/docs/`, label: "快速开始" }]
   : [
       { href: `${base}docs/`, label: "Getting Started" },
       { href: `${base}docs/messaging/`, label: "Messaging" },
-      { href: `${base}docs/examples/skysynth/`, label: "Example: SkySynth" },
     ];
+const exampleItems = isZh
+  ? [{ href: `${base}zh/docs/examples/skysynth/`, label: "SkySynth" }]
+  : [{ href: `${base}docs/examples/skysynth/`, label: "SkySynth" }];
 const devRoot = `${base}docs/dev/`;
 const commitUrl = (sha: string) =>
   `https://github.com/omar-os/omar/commit/${sha}`;
@@ -91,6 +90,17 @@ const pathname = Astro.url.pathname;
               )}
             </>
           )
+        }
+        <p class="sidebar-title sidebar-group">{isZh ? "示例" : "Examples"}</p>
+        {
+          exampleItems.map((item) => (
+            <a
+              href={item.href}
+              class:list={["sidebar-link", { active: pathname === item.href }]}
+            >
+              {item.label}
+            </a>
+          ))
         }
       </nav>
     </aside>
