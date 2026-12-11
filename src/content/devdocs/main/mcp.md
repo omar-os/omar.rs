@@ -18,6 +18,9 @@ General tools cover agent spawning and inspection, task coordination, projects, 
 - `omar_reply`: send operator-visible text or progress.
 - `omar_propose_design`: submit source, companion files, inputs, and optional properties for review. This does not start a run.
 - `omar_check_properties`: check Lean properties without submitting a proposal.
+- `omar_discord_read_history(channel_id, parent?, before?, limit?)` fetches Discord messages on demand. `parent: true` selects a thread's parent. The limit defaults to 30 and accepts 1–50. Each page is oldest first and supplies `next_before` when an older page can be requested. [Discord history reader](https://github.com/omar-os/omar/blob/main/src/messaging/discord/history.rs)
+
+The gateway includes channel, parent channel, and message IDs in Discord server conversation prompts. The history reader checks that the supplied channel belongs to the configured guild and uses the bot's Discord credentials to fetch messages. The MCP tool description limits its use to operator requests for earlier messages. [Gateway](https://github.com/omar-os/omar/blob/main/src/messaging/mod.rs), [MCP dispatch and schema](https://github.com/omar-os/omar/blob/main/src/mcp.rs)
 
 Use the definitions in `mcp.rs` for exact signatures and result formats. The hold-mode server restricts its tool set and supports waiting for worker results through `wait_s`.
 

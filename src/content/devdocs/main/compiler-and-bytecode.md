@@ -32,6 +32,8 @@ omarc [--local-imports] --prove input.omar properties.json verdicts.json
 
 [Bytecode and Instruction](https://github.com/omar-os/omar/blob/main/src/topology.rs) are the Rust wire definitions. `Bytecode` carries `version`, `team`, and `instructions`. Instructions use an `op` discriminator with snake-case names. The VM accepts versions 1 through 3. The compiler emits version 3 for programs with a deadline handler, version 2 for other programs with an agent lifetime, and version 1 otherwise. A `spawn_agent` lifetime carries a `unit` (`task` or `tag`) and a positive `count`. The compiler and VM both check that the backend supports fresh conversations. See [the generated compiler allowlist](https://github.com/omar-os/omar/blob/main/lang/Omar/Backends.lean).
 
+An agent can declare `coder : Claude(model = "claude-haiku-5-5")` with an optional `per` lifetime after the backend options. The compiler emits a `model` string on `spawn_agent` only when specified. The field uses the existing bytecode versions. The compiler and VM both validate the model name and backend support. [Language spec](https://github.com/omar-os/omar/blob/main/lang/spec.md), [backend allowlists](https://github.com/omar-os/omar/blob/main/lang/Omar/Backends.lean)
+
 Instructions describe declarations and connections: instances, agents, ports, imported types, state, parameters, timers, and reactions. They also include plan/control operations. Read the enum for the complete vocabulary rather than copying it into a second specification.
 
 The runtime validates declarations, identifiers, references, types, and topology before execution. Compiler output is not a substitute for runtime validation.
