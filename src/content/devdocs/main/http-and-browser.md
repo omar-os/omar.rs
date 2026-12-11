@@ -54,6 +54,8 @@ The connector scopes chat and approval requests with the `/chats/{id}` prefix. B
 
 [src/protocol.rs](https://github.com/omar-os/omar/blob/main/src/protocol.rs) generates the TypeScript contract under Rust tests and checks that the committed output matches. Change the Rust wire definitions when changing shared types.
 
+Diagram snapshots expose the declared model as `DiagramAgent.model`. Mission Control includes it in the task card details when present. [Diagram snapshot](https://github.com/omar-os/omar/blob/main/src/diagram.rs), [task card labels](https://github.com/omar-os/omar/blob/main/web/app/diagram/diagram-canvas.tsx)
+
 Runtime notices arrive on the chat event stream with role `assistant` and the optional `runtime: true` flag. [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) displays these notices while preserving the assistant's turn state.
 
 `POST /v1/chat` accepts messages during an assistant turn and passes them to backend delivery. Mission Control marks a message as queued while the turn ahead of it is still running. The composer sends each quote as a blockquote with its optional comment. Uploads return an absolute path in the chat's state directory. The composer includes that path in the message, and the transcript loads the image by its generated filename. [Chat routes](https://github.com/omar-os/omar/blob/main/src/serve.rs), [composer format](https://github.com/omar-os/omar/blob/main/web/app/lib/composer.ts), [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx)
