@@ -15,7 +15,7 @@ The exposed tools depend on this context. The call dispatcher enforces scope as 
 
 General tools cover agent spawning and inspection, task coordination, projects, messages, scheduled events, and computer access. EA memory tools are added for the executive assistant. When HTTP callback context is present, the server also exposes:
 
-- `omar_reply`: send operator-visible text or progress.
+- `omar_reply(text, progress?, question?)` sends operator-visible text. `progress: true` keeps the turn open. `question: true` ends the turn and marks it as awaiting operator input. The server ignores `question` on progress replies.
 - `omar_propose_design`: submit source, companion files, inputs, and optional properties for review. This does not start a run.
 - `omar_check_properties`: check Lean properties without submitting a proposal.
 - `omar_discord_read_history(channel_id, parent?, before?, limit?)` fetches Discord messages on demand. `parent: true` selects a thread's parent. The limit defaults to 30 and accepts 1–50. Each page is oldest first and supplies `next_before` when an older page can be requested. [Discord history reader](https://github.com/omar-os/omar/blob/main/src/messaging/discord/history.rs)
