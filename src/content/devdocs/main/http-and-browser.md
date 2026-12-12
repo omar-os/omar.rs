@@ -25,6 +25,7 @@ The HTTP implementation uses TCP streams and blocking connection handlers. Reque
 | `POST /v1/runs/{id}/rollback`, `/mutate`              | Restore or change a run                            |
 | `/v1/chat`, `/v1/chats`                               | Messages and conversation lifecycle                |
 | `POST /v1/chat/attachments`, `GET /v1/chat/attachments/{name}` | Upload image bytes or read a saved chat image |
+| `GET /v1/workflow`, `POST /v1/workflow`                | Read or update the chat's workflow state            |
 | `/v1/workspaces`                                      | Saved workflow drafts and properties               |
 | `POST /v1/programs/check`, `/v1/properties/check`     | Compile or check properties without starting a run |
 
@@ -57,6 +58,10 @@ The connector scopes chat and approval requests with the `/chats/{id}` prefix. B
 Diagram snapshots expose the declared model as `DiagramAgent.model`. Mission Control includes it in the task card details when present. [Diagram snapshot](https://github.com/omar-os/omar/blob/main/src/diagram.rs), [task card labels](https://github.com/omar-os/omar/blob/main/web/app/diagram/diagram-canvas.tsx)
 
 Runtime notices arrive on the chat event stream with role `assistant` and the optional `runtime: true` flag. [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) displays these notices while preserving the assistant's turn state.
+
+`GET /v1/chats` summaries derive `awaiting_input` from the saved transcript. It is true when the latest message, skipping progress and runtime notices, is an assistant reply with `question: true`. Mission Control shows “Input needed” for an idle chat with no run. [Chat history](https://github.com/omar-os/omar/blob/main/src/chat_history.rs), [sidebar status](https://github.com/omar-os/omar/blob/main/web/app/chat-history.tsx)
+
+To discard a proposal, Mission Control posts its sequence as `discard_proposal` with the current `revision` to `/v1/workflow`. The server requires both to match the latest saved values, clears the draft, and stores the sequence as `discarded_proposal`. Mission Control uses it to skip discarded designs during transcript replay. The original messages stay in history. [Workspace state](https://github.com/omar-os/omar/blob/main/src/chat_history.rs), [draft client](https://github.com/omar-os/omar/blob/main/web/app/lib/workflow-state.ts), [transcript replay](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx)
 
 `POST /v1/chat` accepts messages during an assistant turn and passes them to backend delivery. Mission Control marks a message as queued while the turn ahead of it is still running. The composer sends each quote as a blockquote with its optional comment. Uploads return an absolute path in the chat's state directory. The composer includes that path in the message, and the transcript loads the image by its generated filename. [Chat routes](https://github.com/omar-os/omar/blob/main/src/serve.rs), [composer format](https://github.com/omar-os/omar/blob/main/web/app/lib/composer.ts), [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx)
 
