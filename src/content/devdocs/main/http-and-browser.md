@@ -33,7 +33,24 @@ Run admission accepts `retry_seconds` and defaults to 300. Mission Control sends
 
 Run diagram traffic is relayed through `/v1/runs/{id}/diagram`. Chat updates use the event stream at `GET /v1/chat/events`. Agent terminals use WebSocket routes under `/v1/agents/{name}/terminal`.
 
-The full listener binds loopback. The optional unauthenticated view listener permits `GET /v1/workflow` for the saved workflow. Its `view_refusal` filter blocks writes, workspace access, memory, the approved workflow catalog, and run panel credentials. View terminal WebSockets accept resize messages and drop keystrokes. EA callback routes such as `/v1/agent/reply` resolve their conversation through a token in the request body. See [src/serve.rs](https://github.com/omar-os/omar/blob/main/src/serve.rs) and [src/terminal.rs](https://github.com/omar-os/omar/blob/main/src/terminal.rs).
+## Listener and authentication boundaries
+
+The plain HTTP listener binds to IPv4 loopback. `omar serve --listen` can add an HTTPS listener backed by `--domain` for ACME or by `--tls-cert` and `--tls-key`. A non-loopback bind requires HTTPS and an operator password. TLS forwards decrypted connections to an internal loopback listener. [Session startup](https://github.com/omar-os/omar/blob/main/src/sessions.rs), [TLS listener](https://github.com/omar-os/omar/blob/main/src/tls.rs)
+
+The full API requires a browser session cookie or a per-server local bearer token once a password is set or HTTPS is enabled. The SPA checks `GET /auth/me` before loading Mission Control. `POST /auth/login` signs in the operator and unlocks the daemon's vault, and `POST /auth/logout` ends the browser session. Browser sessions expire on daemon restart. Static assets and `/health` remain public. EA callbacks such as `/v1/agent/reply` use the conversation token in the request body. [HTTP dispatch](https://github.com/omar-os/omar/blob/main/src/serve.rs), [Login state](https://github.com/omar-os/omar/blob/main/src/login.rs), [Browser gate](https://github.com/omar-os/omar/blob/main/web/app/gate.tsx)
+
+The optional unauthenticated view listener permits `GET /v1/workflow` for the saved workflow. Its `view_refusal` filter blocks writes, workspace access, memory, secrets, the approved workflow catalog, and run panel credentials. View terminal WebSockets accept resize messages and drop keystrokes. [View filter](https://github.com/omar-os/omar/blob/main/src/serve.rs), [Terminal WebSockets](https://github.com/omar-os/omar/blob/main/src/terminal.rs)
+
+## Secrets API
+
+| Route | Purpose |
+| --- | --- |
+| `GET /v1/secrets` | List vault status, entry names, display hints, change times, and references found in saved workflow source |
+| `POST /v1/secrets`, `/v1/secrets/remove` | Write or remove a workflow secret |
+| `POST /v1/secrets/password` | Set the first operator password and sign in |
+| `POST /v1/secrets/backend`, `/v1/secrets/backend/remove` | Write or remove a backend API key |
+
+Secret values are write-only. The browser uses the same routes under `/chats/{id}`, which reach the daemon's shared vault holder. [Route handlers](https://github.com/omar-os/omar/blob/main/src/vault/web.rs), [Browser client](https://github.com/omar-os/omar/blob/main/web/app/lib/secrets-client.ts), [Secrets page](https://github.com/omar-os/omar/blob/main/web/app/secrets-page.tsx)
 
 ## Messaging and workflow review
 
@@ -49,13 +66,15 @@ Discord uses `allowedUsers` for DM access. Server access requires the configured
 
 The connector scopes chat and approval requests with the `/chats/{id}` prefix. Both connectors present proposed designs for review and bind approval to the requester. The server checks that the proposal is current and can be consumed only once. Run admission saves requests that match a submitted design to the catalog. Saved workflow requests from Slack or a Discord server thread are submitted in the requesting conversation's runtime chat. See [proposal handling](https://github.com/omar-os/omar/blob/main/src/messaging/proposal.rs), [route handlers](https://github.com/omar-os/omar/blob/main/src/serve.rs), and [chat history](https://github.com/omar-os/omar/blob/main/src/chat_history.rs).
 
+Slack takes each token from its environment when present and otherwise reads it from the vault. The messaging runtime client loads the session's local HTTP token at startup. [Slack credentials](https://github.com/omar-os/omar/blob/main/src/messaging/credentials.rs), [Messaging runtime client](https://github.com/omar-os/omar/blob/main/src/messaging/runtime.rs)
+
 ## Browser contract
 
 [runtime-client.ts](https://github.com/omar-os/omar/blob/main/web/app/lib/runtime-client.ts) implements browser requests and terminal URLs. [protocol.ts](https://github.com/omar-os/omar/blob/main/web/app/lib/protocol.ts) contains protocol handling; [protocol-generated.ts](https://github.com/omar-os/omar/blob/main/web/app/lib/protocol-generated.ts) contains generated Rust wire types and runtime vocabularies.
 
 [src/protocol.rs](https://github.com/omar-os/omar/blob/main/src/protocol.rs) generates the TypeScript contract under Rust tests and checks that the committed output matches. Change the Rust wire definitions when changing shared types.
 
-Diagram snapshots expose the declared model as `DiagramAgent.model`. Mission Control includes it in the task card details when present. [Diagram snapshot](https://github.com/omar-os/omar/blob/main/src/diagram.rs), [task card labels](https://github.com/omar-os/omar/blob/main/web/app/diagram/diagram-canvas.tsx)
+Diagram snapshots expose the declared model and environment grants on `DiagramAgent`. Mission Control displays grant names and their literal values or vault entry names in the step inspector. [Diagram snapshot](https://github.com/omar-os/omar/blob/main/src/diagram.rs), [Step inspector](https://github.com/omar-os/omar/blob/main/web/app/step-inspector.tsx)
 
 Runtime notices arrive on the chat event stream with role `assistant` and the optional `runtime: true` flag. [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) displays these notices while preserving the assistant's turn state.
 

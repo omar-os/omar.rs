@@ -23,12 +23,17 @@ For topology agents, the Claude adapter adds a `PostToolUse` hook when the launc
 
 When a team declares `setup`, the topology launcher trusts the instance workspace and enables project hooks for its Codex agents. [Topology launcher](https://github.com/omar-os/omar/blob/main/src/topology.rs), [Codex adapter](https://github.com/omar-os/omar/blob/main/src/backend/codex.rs)
 
+## Backend API keys
+
+The Backends page, `omar connect`, and `omar secret set backends/<name>` share the key save path for Claude, Codex, and Cursor. A backend test prompt can accept the key or reject the save. If the check cannot reach a verdict, the key is saved as untested. Host workflow launches inject a stored key through the same variable the check uses. Codex configures both the app server and remote TUI to use `CODEX_API_KEY` when present in the workflow launch environment. [Key storage](https://github.com/omar-os/omar/blob/main/src/grants.rs), [Key checks](https://github.com/omar-os/omar/blob/main/src/backend/connection.rs), [Codex adapter](https://github.com/omar-os/omar/blob/main/src/backend/codex.rs)
+
 ## Where behavior is tested
 
 | Layer                                                  | Tests                                                                                                                                                            |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Rust data structures, VM, routes, tool scope, delivery | Inline `#[cfg(test)]` modules beside implementation                                                                                                              |
 | CLI and tmux sessions                                  | [tests/integration_test.rs](https://github.com/omar-os/omar/blob/main/tests/integration_test.rs)                                                                 |
+| Vault and operator sign-in | [tests/vault_test.rs](https://github.com/omar-os/omar/blob/main/tests/vault_test.rs), [login browser tests](https://github.com/omar-os/omar/blob/main/web/tests/login-ui.test.mjs), [Secrets browser tests](https://github.com/omar-os/omar/blob/main/web/tests/secrets-ui.test.mjs) |
 | Compiler                                               | [lang/Tests.lean](https://github.com/omar-os/omar/blob/main/lang/Tests.lean)                                                                                     |
 | Runtime contracts and recovery                         | [tests/ci](https://github.com/omar-os/omar/tree/main/tests/ci)                                                                                                   |
 | Workflow fixtures                                      | [tests/topology](https://github.com/omar-os/omar/tree/main/tests/topology)                                                                                       |

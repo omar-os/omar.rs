@@ -17,6 +17,7 @@ The session-facing commands are implemented in [src/sessions.rs](https://github.
 | `attach --tui`, `attach --web` | Open a runtime interface                                        |
 | `run`, `runs`                  | Submit a program and inspect runs                               |
 | `ea`                           | Manage assistants and their events                              |
+| `passwd`, `unlock`, `secret set/ls/rm` | Set the operator password, unlock a session, and manage vault entries |
 | `down`                         | Pause workflows and stop the runtime                            |
 | `rm`                           | Remove a runtime and its state                                  |
 
@@ -34,7 +35,13 @@ The session registry lives under `OMAR_HOME` (default `~/.omar`). `Session` reco
 
 The hidden `session-daemon` command reads its private `launch.json`, loads configuration, recovers EA lifecycle state, starts `Serve`, and owns one scheduled-event delivery loop. The loop remains available without a dashboard client.
 
-The Unix control socket accepts JSON requests with `protocol`, `id`, `incarnation`, and `operation`. The daemon checks all three identity fields before executing the operation. Responses identify the session and contain either `result` or `error`. A restarted session receives a new incarnation, preventing a stale client from addressing it as the old process.
+The Unix control socket accepts JSON requests with `protocol`, `id`, `incarnation`, and `operation`. The daemon checks the peer UID and all three identity fields before executing the operation. Responses identify the session and contain either `result` or `error`. A restarted session receives a new incarnation, preventing a stale client from addressing it as the old process.
+
+## Vault ownership
+
+The vault lives under `OMAR_HOME` and is shared across sessions. The operator password wraps the master key, which encrypts the vault entries. Each daemon starts with its own locked vault holder. `passwd` creates the vault or rotates its password and master key. `unlock` and `secret` use the selected session's control socket. Browser sign-in also unlocks that daemon's holder. [Vault storage and holder](https://github.com/omar-os/omar/blob/main/src/vault.rs), [CLI and control operations](https://github.com/omar-os/omar/blob/main/src/vault/cli.rs)
+
+If `omar run` is refused because the vault is locked, the CLI can ask for the password at a terminal and retry admission. [Run submission](https://github.com/omar-os/omar/blob/main/src/sessions.rs)
 
 ## Build upgrades
 

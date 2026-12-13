@@ -15,6 +15,7 @@ OMAR runs agent processes and coordinates their work. The Rust `omar` binary own
 | Compiler                               | [lang/Main.lean](https://github.com/omar-os/omar/blob/main/lang/Main.lean), [Omar.Compiler](https://github.com/omar-os/omar/blob/main/lang/Omar/Compiler.lean) |
 | Bytecode, VM, and workflow execution   | [src/topology.rs](https://github.com/omar-os/omar/blob/main/src/topology.rs)                                                                                   |
 | Agent tool server                      | [src/mcp.rs](https://github.com/omar-os/omar/blob/main/src/mcp.rs)                                                                                             |
+| Vault and operator sign-in | [src/vault.rs](https://github.com/omar-os/omar/blob/main/src/vault.rs), [src/login.rs](https://github.com/omar-os/omar/blob/main/src/login.rs) |
 | Backend adapters                       | [src/backend](https://github.com/omar-os/omar/tree/main/src/backend)                                                                                           |
 | Slack and Discord connectors           | [src/messaging](https://github.com/omar-os/omar/tree/main/src/messaging) |
 | Browser client                         | [web](https://github.com/omar-os/omar/tree/main/web)                                                                                                           |

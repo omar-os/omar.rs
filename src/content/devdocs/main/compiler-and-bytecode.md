@@ -30,9 +30,11 @@ omarc [--local-imports] --prove input.omar properties.json verdicts.json
 
 ## Bytecode contract
 
-[Bytecode and Instruction](https://github.com/omar-os/omar/blob/main/src/topology.rs) are the Rust wire definitions. `Bytecode` carries `version`, `team`, and `instructions`. Instructions use an `op` discriminator with snake-case names. The VM accepts versions 1 through 3. The compiler emits version 3 for programs with a deadline handler, version 2 for other programs with an agent lifetime, and version 1 otherwise. A `spawn_agent` lifetime carries a `unit` (`task` or `tag`) and a positive `count`. The compiler and VM both check that the backend supports fresh conversations. See [the generated compiler allowlist](https://github.com/omar-os/omar/blob/main/lang/Omar/Backends.lean).
+[Bytecode and Instruction](https://github.com/omar-os/omar/blob/main/src/topology.rs) are the Rust wire definitions. `Bytecode` carries `version`, `team`, and `instructions`. Instructions use an `op` discriminator with snake-case names. The VM accepts versions 1 through 4. The compiler emits version 4 for programs with environment grants, version 3 for programs with a deadline handler, version 2 for other programs with an agent lifetime, and version 1 otherwise. A `spawn_agent` lifetime carries a `unit` (`task` or `tag`) and a positive `count`. The compiler and VM both check that the backend supports fresh conversations. See [the generated compiler allowlist](https://github.com/omar-os/omar/blob/main/lang/Omar/Backends.lean).
 
 An agent can declare `coder : Claude(model = "claude-haiku-5-5")` with an optional `per` lifetime after the backend options. The compiler emits a `model` string on `spawn_agent` only when specified. The field uses the existing bytecode versions. The compiler and VM both validate the model name and backend support. [Language spec](https://github.com/omar-os/omar/blob/main/lang/spec.md), [backend allowlists](https://github.com/omar-os/omar/blob/main/lang/Omar/Backends.lean)
+
+A team can grant a variable to its agents with `env NAME(agent) = vault("id")` or `env NAME(agent) = "literal"`. The compiler attaches an `env` array to each affected `spawn_agent`. Each entry has a `name` and either a `vault` entry name or a literal `value`. The compiler and VM check names, reserved vault namespaces, agent eligibility, and duplicate grants. [Language spec](https://github.com/omar-os/omar/blob/main/lang/spec.md), [VM validation](https://github.com/omar-os/omar/blob/main/src/topology.rs)
 
 Instructions describe declarations and connections: instances, agents, ports, imported types, state, parameters, timers, and reactions. They also include plan/control operations. Read the enum for the complete vocabulary rather than copying it into a second specification.
 
@@ -47,5 +49,7 @@ A team's `setup {=bash … =}` is stored as `setup` on each of its `declare_inst
 ## Models and proofs
 
 [Omar.Model](https://github.com/omar-os/omar/blob/main/lang/Omar/Model.lean) renders a program model. [Omar.Reactor](https://github.com/omar-os/omar/blob/main/lang/Omar/Reactor.lean) supplies reactor semantics; [Omar.Verify](https://github.com/omar-os/omar/blob/main/lang/Omar/Verify.lean) supplies verification support. [Omar.Prove](https://github.com/omar-os/omar/blob/main/lang/Omar/Prove.lean) checks requested Lean properties against the model.
+
+The model records each environment grant. Its `injected_granted` rule connects modeled injections to the declared agent, variable, and source. [Example properties](https://github.com/omar-os/omar/blob/main/tests/verification/payments-properties.json)
 
 These properties concern the program model. Agent task results still cross the Rust invocation validation boundary at runtime. [src/properties.rs](https://github.com/omar-os/omar/blob/main/src/properties.rs) connects property checks to the server.
