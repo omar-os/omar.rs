@@ -13,6 +13,14 @@ Plain connections propagate within a tag. `after 0` introduces a microstep; posi
 
 For a tag, the runtime propagates events and runs triggered reactions. Agent invocations must finish before the tag completes. Future delayed work goes onto the queue. The diagram observer receives execution updates.
 
+## Agent launch environment
+
+The runtime resolves required vault entries before agents launch on start or resume. Live mutation checks vault access before pausing the run. Resume reads the values required by the changed program. A missing or locked vault or a missing required entry can refuse admission. [Vault resolution](https://github.com/omar-os/omar/blob/main/src/grants.rs), [Run admission and mutation](https://github.com/omar-os/omar/blob/main/src/serve.rs)
+
+The launcher passes grants and any stored key for the agent's own backend to host agents through tmux stdin. Sandbox workers receive explicit grants through their initialization message and use the sandbox proxy for backend credentials. Grants control process launch. Host agents share a Unix user, and isolation depends on the sandbox boundary. [Topology launcher](https://github.com/omar-os/omar/blob/main/src/topology.rs), [tmux client](https://github.com/omar-os/omar/blob/main/src/tmux/client.rs)
+
+Run-held vault values are registered for redaction in terminal output, HTTP and event responses, and trace records. [Redaction](https://github.com/omar-os/omar/blob/main/src/redact.rs), [Terminal stream](https://github.com/omar-os/omar/blob/main/src/terminal.rs), [Trace journal](https://github.com/omar-os/omar/blob/main/src/trace.rs)
+
 ## Two reaction implementations
 
 Agent tasks become prompts delivered through a backend. An invocation records trigger values, permitted effects, and team state. The agent buffers writes through MCP and completes the invocation; the runtime validates those writes before accepting them.
