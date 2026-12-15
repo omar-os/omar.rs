@@ -15,7 +15,7 @@ import DocsLayout from "../../layouts/DocsLayout.astro";
     Install tmux 3.0+, Git, and at least one supported coding agent: Claude
     Code, Codex CLI, Cursor CLI, OpenCode, Google Antigravity CLI, or Pi.
   </p>
-  <h2>Install</h2>
+  <h2 id="install">Install</h2>
   <h3>One-liner (recommended)</h3>
   <pre><code>curl -fsSL https://omar.rs/install.sh | sh</code></pre>
   <p>
@@ -109,6 +109,121 @@ make install</code></pre>
     Attach the terminal dashboard to the same session. Press z to detach and
     leave it running; Q stops the session after confirmation.
   </p>
+  <h2 id="deploy">Deploy on a server with your own domain</h2>
+  <p>
+    Serve Mission Control from a Linux server at an address such as
+    https://omar.example.com. OMAR gets the Let's Encrypt certificate itself and
+    renews it. Each step ends with a check.
+  </p>
+  <h3>1. Prepare the server</h3>
+  <p>
+    Use any Linux VM with a public IPv4 address, such as a cloud VM. Allow
+    inbound TCP 443 in the cloud firewall or security group and in any host
+    firewall. Give it a static IP (an Elastic IP on AWS, for example) so DNS
+    stays valid.
+  </p>
+  <p>
+    OMAR binds port 443 itself. Unless it runs as root, let unprivileged
+    processes bind it:
+  </p>
+  <pre><code>echo 'net.ipv4.ip_unprivileged_port_start=443' | sudo tee /etc/sysctl.d/50-omar.conf
+sudo sysctl --system</code></pre>
+  <p>
+    Check: <code>sysctl net.ipv4.ip_unprivileged_port_start</code> prints 443.
+  </p>
+  <h3>2. Install OMAR and connect a backend</h3>
+  <p>
+    Follow <a href="#install">Install</a>, then run
+    <code>omar connect</code> to install and sign in a coding agent.
+  </p>
+  <p>Check: <code>omar backends</code> lists it as signed in.</p>
+  <h3>3. Set the sign-in password</h3>
+  <pre><code>omar passwd</code></pre>
+  <p>
+    OMAR refuses to serve beyond loopback without it. Every browser signs in as
+    user root with this password.
+  </p>
+  <p>Check: it prints Password set.</p>
+  <h3>4. Point your domain at the server</h3>
+  <p>
+    At your DNS provider, add an A record, e.g. <code>omar</code> → 203.0.113.10 (your
+    server's public IP). Skip AAAA: for a domain, OMAR listens on IPv4 only. On Cloudflare,
+    set Proxy status to DNS only (grey cloud); behind the proxy, Let's Encrypt's TLS-ALPN-01
+    check reaches Cloudflare instead of your server and fails.
+  </p>
+  <pre><code>dig +short omar.example.com</code></pre>
+  <p>Check: it prints your server's IP, not your provider's proxy IPs.</p>
+  <h3>5. Start the session</h3>
+  <pre><code>omar up -s dev --url https://omar.example.com</code></pre>
+  <p>
+    OMAR listens on 0.0.0.0:443 and gets the certificate on its own. It keeps
+    the certificate in ~/.omar/tls/omar.example.com/ and renews it when it is 30
+    days old. The URL is saved, so <code>omar up -s dev</code> keeps it after <code
+      >omar down</code
+    >. To add or change the URL of a running session, stop it with <code
+      >omar down -s dev</code
+    >, then run the command above.
+  </p>
+  <p>
+    Check: the output includes a line starting HTTPS: and ending in (sign in as
+    root).
+  </p>
+  <h3>6. Verify</h3>
+  <pre><code>omar logs -s dev</code></pre>
+  <p>
+    Check: the log shows HTTPS: certificate for omar.example.com from Let's
+    Encrypt. Open https://omar.example.com: the browser shows a valid
+    certificate and the sign-in screen. Sign in as root. Each restart signs
+    browsers out.
+  </p>
+  <h3>Other URL forms</h3>
+  <table>
+    <thead><tr><th>--url</th><th>Behavior</th></tr></thead>
+    <tbody>
+      <tr
+        ><td><code>https://omar.example.com:8443</code></td><td
+          >Listens on 8443. Let's Encrypt validates on port 443 only, so forward
+          443 to 8443 when the certificate is issued and renewed.</td
+        ></tr
+      >
+      <tr
+        ><td><code>https://203.0.113.10</code></td><td
+          >Self-signed certificate for the IP; browsers warn.</td
+        ></tr
+      >
+      <tr
+        ><td><code>http://localhost:8080</code></td><td
+          >Loopback only, plain HTTP. Reach it from elsewhere through an SSH
+          tunnel.</td
+        ></tr
+      >
+    </tbody>
+  </table>
+  <h3>Troubleshooting</h3>
+  <ul>
+    <li>
+      <strong>the order is Invalid</strong> in the log: Let's Encrypt could not reach
+      this server on port 443. Check that DNS points here (step 4), that the Cloudflare
+      proxy is off and that port 443 is open (step 1).
+    </li>
+    <li>
+      OMAR retries after 2, 4, 8, 16 and 32 minutes, then every 64 minutes.
+      Let's Encrypt allows 5 failed validations per domain per hour. To retry
+      now, run <code>omar down -s dev</code>, then <code>omar up -s dev</code>.
+    </li>
+    <li>
+      <strong>a port under 1024 needs CAP_NET_BIND_SERVICE</strong>: apply the
+      sysctl from step 1.
+    </li>
+    <li>
+      <strong>refusing to serve … with no password</strong>: run
+      <code>omar passwd</code> (step 3).
+    </li>
+    <li>
+      <code>omar serve</code> was removed. Use <code>omar up --url</code>
+      instead; the error message gives the matching command.
+    </li>
+  </ul>
 </DocsLayout>
 
 <style>

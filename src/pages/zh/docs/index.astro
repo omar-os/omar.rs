@@ -16,7 +16,7 @@ import DocsLayout from "../../../layouts/DocsLayout.astro";
     需要 tmux 3.0+、Git，以及至少一个受支持的编程智能体：Claude Code、Codex
     CLI、Cursor CLI、OpenCode、Google Antigravity CLI 或 Pi。
   </p>
-  <h2>安装</h2>
+  <h2 id="install">安装</h2>
   <h3>一键安装（推荐）</h3>
   <pre><code>curl -fsSL https://omar.rs/install.sh | sh</code></pre>
   <p>支持 macOS 和 Linux，默认将 omar 和 omarc 安装到 /usr/local/bin。</p>
@@ -98,6 +98,112 @@ make install</code></pre>
   <p>
     连接同一会话的终端仪表盘。按 z 分离并保持会话运行；按 Q 确认后停止会话。
   </p>
+  <h2 id="deploy">部署到服务器并使用自己的域名</h2>
+  <p>
+    在 Linux 服务器上提供 Mission Control，通过 https://omar.example.com
+    这样的地址访问。OMAR 会自动申请并续期 Let's Encrypt
+    证书。每一步都附有检查方法。
+  </p>
+  <h3>1. 准备服务器</h3>
+  <p>
+    任意带公网 IPv4 地址的 Linux
+    虚拟机即可，例如云服务器。在云防火墙或安全组以及主机防火墙中放行入站 TCP
+    443。建议使用固定 IP（例如 AWS 的弹性 IP），以免 DNS 记录失效。
+  </p>
+  <p>
+    OMAR 自己监听 443 端口。如果不是以 root 运行，需允许非特权进程绑定该端口：
+  </p>
+  <pre><code>echo 'net.ipv4.ip_unprivileged_port_start=443' | sudo tee /etc/sysctl.d/50-omar.conf
+sudo sysctl --system</code></pre>
+  <p>
+    检查：<code>sysctl net.ipv4.ip_unprivileged_port_start</code> 输出 443。
+  </p>
+  <h3>2. 安装 OMAR 并连接后端</h3>
+  <p>
+    按照<a href="#install">安装</a>一节操作，然后运行
+    <code>omar connect</code> 安装并登录一个编程智能体。
+  </p>
+  <p>检查：<code>omar backends</code> 显示它已登录。</p>
+  <h3>3. 设置登录密码</h3>
+  <pre><code>omar passwd</code></pre>
+  <p>
+    未设置密码时，OMAR 拒绝在回环地址以外提供服务。所有浏览器都以用户 root
+    和这个密码登录。
+  </p>
+  <p>检查：输出 Password set。</p>
+  <h3>4. 将域名指向服务器</h3>
+  <p>
+    在 DNS 服务商处添加 A 记录，例如 <code>omar</code> → 203.0.113.10（服务器的公网
+    IP）。不要添加 AAAA 记录：使用域名时 OMAR 只监听 IPv4。使用 Cloudflare 时，将代理状态设为“仅
+    DNS”（灰色云朵）；开启代理后，Let's Encrypt 的 TLS-ALPN-01 验证会到达 Cloudflare
+    而不是你的服务器，从而失败。
+  </p>
+  <pre><code>dig +short omar.example.com</code></pre>
+  <p>检查：输出服务器的 IP，而不是服务商的代理 IP。</p>
+  <h3>5. 启动会话</h3>
+  <pre><code>omar up -s dev --url https://omar.example.com</code></pre>
+  <p>
+    OMAR 监听 0.0.0.0:443 并自动申请证书，证书保存在
+    ~/.omar/tls/omar.example.com/，签发满 30 天后自动续期。URL 会被保存，
+    <code>omar down</code> 之后再运行 <code>omar up -s dev</code>
+    仍使用它。要为运行中的会话添加或更改 URL，先运行
+    <code>omar down -s dev</code>，再运行上面的命令。
+  </p>
+  <p>检查：输出中有一行以 HTTPS: 开头、以 (sign in as root) 结尾。</p>
+  <h3>6. 验证</h3>
+  <pre><code>omar logs -s dev</code></pre>
+  <p>
+    检查：日志中出现 HTTPS: certificate for omar.example.com from Let's
+    Encrypt。打开 https://omar.example.com，浏览器显示有效证书和登录界面，以
+    root 登录。每次重启都会让浏览器退出登录。
+  </p>
+  <h3>其他 URL 形式</h3>
+  <table>
+    <thead><tr><th>--url</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr
+        ><td><code>https://omar.example.com:8443</code></td><td
+          >监听 8443。Let's Encrypt 只在 443 端口验证，签发和续期时需将 443
+          转发到 8443。</td
+        ></tr
+      >
+      <tr
+        ><td><code>https://203.0.113.10</code></td><td
+          >为该 IP 生成自签名证书，浏览器会显示警告。</td
+        ></tr
+      >
+      <tr
+        ><td><code>http://localhost:8080</code></td><td
+          >仅回环地址，明文 HTTP。从其他机器通过 SSH 隧道访问。</td
+        ></tr
+      >
+    </tbody>
+  </table>
+  <h3>故障排查</h3>
+  <ul>
+    <li>
+      日志中出现 <strong>the order is Invalid</strong>：Let's Encrypt 无法通过
+      443 端口访问本服务器。确认 DNS 指向本机（第 4 步）、Cloudflare
+      代理已关闭、443 端口已放行（第 1 步）。
+    </li>
+    <li>
+      OMAR 会在 2、4、8、16、32 分钟后重试，之后每 64 分钟重试一次。Let's
+      Encrypt 限制每个域名每小时最多 5 次验证失败。要立即重试，运行
+      <code>omar down -s dev</code>，再运行 <code>omar up -s dev</code>。
+    </li>
+    <li>
+      <strong>a port under 1024 needs CAP_NET_BIND_SERVICE</strong>：执行第 1
+      步中的 sysctl 设置。
+    </li>
+    <li>
+      <strong>refusing to serve … with no password</strong>：运行
+      <code>omar passwd</code>（第 3 步）。
+    </li>
+    <li>
+      <code>omar serve</code> 已移除，请改用 <code>omar up --url</code
+      >；错误信息会给出对应的命令。
+    </li>
+  </ul>
 </DocsLayout>
 
 <style>
