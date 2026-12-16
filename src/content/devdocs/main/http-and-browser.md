@@ -25,6 +25,8 @@ The HTTP implementation uses TCP streams and blocking connection handlers. Reque
 | `POST /v1/runs/{id}/rollback`, `/mutate`              | Restore or change a run                            |
 | `/v1/chat`, `/v1/chats`                               | Messages and conversation lifecycle                |
 | `POST /v1/chat/attachments`, `GET /v1/chat/attachments/{name}` | Upload image bytes or read a saved chat image |
+| `GET /v1/chat/files/{id}` | Read a file copied from an assistant reply |
+| `GET /v1/workspaces/{id}/raw?path=…` | Read a file from the current worktree or add `&snapshot=…` for a saved version |
 | `GET /v1/workflow`, `POST /v1/workflow`                | Read or update the chat's workflow state            |
 | `/v1/workspaces`                                      | Saved workflow drafts and properties               |
 | `POST /v1/programs/check`, `/v1/properties/check`     | Compile or check properties without starting a run |
@@ -32,6 +34,14 @@ The HTTP implementation uses TCP streams and blocking connection handlers. Reque
 Run admission accepts `retry_seconds` and defaults to 300. Mission Control sends this field from the deploy dialog. See [the request struct](https://github.com/omar-os/omar/blob/main/src/serve.rs) and [the deploy dialog](https://github.com/omar-os/omar/blob/main/web/app/deploy-confirmation.tsx).
 
 Run diagram traffic is relayed through `/v1/runs/{id}/diagram`. Chat updates use the event stream at `GET /v1/chat/events`. Agent terminals use WebSocket routes under `/v1/agents/{name}/terminal`.
+
+## Reply files and artifacts
+
+`POST /v1/agent/reply` copies each file from [`omar_reply`](mcp.md#assistant-and-worker-coordination) into the chat’s state directory at send time. The optional `ChatMessage.files` array carries each copy’s `id`, `name`, and `size` in bytes. [Artifact reads](https://github.com/omar-os/omar/blob/main/src/artifacts.rs) use the same path checks as previews and only serve the current chat’s workspaces.
+
+Both routes limit files to 50 MiB. [`write_file`](https://github.com/omar-os/omar/blob/main/src/serve.rs) redacts registered secrets and allows inline display only for PDFs and selected image and text formats. The [browser client](https://github.com/omar-os/omar/blob/main/web/app/lib/runtime-client.ts) sets `download=1` to force a download.
+
+Mission Control [matches Markdown links](https://github.com/omar-os/omar/blob/main/web/app/lib/files.ts) such as `[plan](file:plan.pdf)` by attachment name and appends unplaced files after the reply. The transcript and [Files dialog](https://github.com/omar-os/omar/blob/main/web/app/artifacts.tsx) share [FileWidget](https://github.com/omar-os/omar/blob/main/web/app/file-widget.tsx).
 
 ## Listener and authentication boundaries
 
