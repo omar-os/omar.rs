@@ -9,6 +9,8 @@ order: 8
 
 [src/manager/mod.rs](https://github.com/omar-os/omar/blob/main/src/manager/mod.rs) combines prompts and MCP launch context with backend launch commands. [src/tmux/client.rs](https://github.com/omar-os/omar/blob/main/src/tmux/client.rs) supplies tmux operations; [src/backend_runner.rs](https://github.com/omar-os/omar/blob/main/src/backend_runner.rs) supports managed backend execution.
 
+`ea start` waits for the backend’s delivery socket to accept connections if the launch provisioned one. Prompt delivery handles interactive startup prompts. See [EA startup](https://github.com/omar-os/omar/blob/main/src/serve.rs) and [socket readiness](https://github.com/omar-os/omar/blob/main/src/tmux/client.rs).
+
 Delivery follows the transport recorded at launch: managed runner sockets, hook spools, or backend-specific channels such as the Codex app server and opencode HTTP API. Readiness failures can return `NotReady` for retry before sending. The registry's delivery code reports channel failures without falling back to typing into the terminal composer.
 
 The topology launcher uses the backend's `model_flag` when an agent specifies a model, including launches for new conversation windows. OpenCode also writes the model into its launch config for prompts delivered over HTTP. Jev uses the invocation's model in its request, ahead of its environment default. [Topology launcher](https://github.com/omar-os/omar/blob/main/src/topology.rs), [OpenCode adapter](https://github.com/omar-os/omar/blob/main/src/backend/opencode.rs), [Jev adapter](https://github.com/omar-os/omar/blob/main/src/backend/jev.rs)
@@ -17,7 +19,7 @@ The topology launcher uses the backend's `model_flag` when an agent specifies a 
 
 The backend's `fresh_conversation` capability enables workflow agent lifetimes. The runtime checks the ID reported by the backend against the chosen ID or the run's prior IDs, depending on who assigned it. Backends can supply an additional freshness check. The registry test keeps the Lean compiler's capability list in sync. See [the backend trait and registry](https://github.com/omar-os/omar/blob/main/src/backend/mod.rs).
 
-[The Claude adapter](https://github.com/omar-os/omar/blob/main/src/backend/claude.rs) matches workspace trust options by label prefix and disables Claude Code prompt suggestions for workers.
+[The Claude adapter](https://github.com/omar-os/omar/blob/main/src/backend/claude.rs) matches the `Enter to confirm` startup hint case-insensitively and workspace trust options by label prefix. It disables Claude Code prompt suggestions for workers.
 
 For topology agents, the Claude adapter adds a `PostToolUse` hook when the launch command supplies no `--settings` and OMAR can resolve its executable. The `claude-hook task-complete` handler ends the turn after an accepted `omar_complete`. A refused completion leaves the turn open for correction. [Claude launch settings](https://github.com/omar-os/omar/blob/main/src/backend/claude.rs), [CLI hook handler](https://github.com/omar-os/omar/blob/main/src/omar.rs)
 
@@ -40,6 +42,8 @@ The Backends page, `omar connect`, and `omar secret set backends/<name>` share t
 | Browser protocol, rendering, and end-to-end behavior   | [web/tests](https://github.com/omar-os/omar/tree/main/web/tests), [web/playwright.config.ts](https://github.com/omar-os/omar/blob/main/web/playwright.config.ts) |
 | Pi adapter JavaScript                                  | [src/backend/pi/test](https://github.com/omar-os/omar/tree/main/src/backend/pi/test)                                                                             |
 
+The [Playwright performance suite](https://github.com/omar-os/omar/tree/main/web/tests/perf) measures chat switching, message sends, and assistant replies against `omar up --fg --ui` with a stub assistant and synthetic chat history. [Web CI](https://github.com/omar-os/omar/blob/main/.github/workflows/web.yml) runs `npm run test:perf` and uploads the results.
+
 Integration tests create temporary homes and runtime sessions with dedicated tmux servers. They require tmux. Compiler and workflow tests also need the Lean toolchain; fixtures and test scripts show which compiler path or backend each test expects.
 
 [src/test_tmux.rs](https://github.com/omar-os/omar/blob/main/src/test_tmux.rs) gives the Rust unit-test binary and its children a private `TMUX_TMPDIR` and clears inherited `TMUX` and `TMUX_PANE`. It kills those servers at exit and sweeps leftovers from dead test processes at startup.
@@ -56,7 +60,7 @@ The Claude contract test runs Claude Code against a mock API and checks turn beh
 
 The Codex shared-home test uses a local provider to check that event delivery preserves terminal drafts. It waits for the draft to reappear after a redraw and checks that the provider never received it. [codex_shared_home.py](https://github.com/omar-os/omar/blob/main/tests/ci/codex_shared_home.py)
 
-[omar_upgrade.py](https://github.com/omar-os/omar/blob/main/tests/ci/omar_upgrade.py) uses local release fixtures and a local Git repository to verify build installation and session recovery. [Discord adapter tests](https://github.com/omar-os/omar/blob/main/src/messaging/discord/tests.rs) cover event handling and routing.
+[omar_upgrade.py](https://github.com/omar-os/omar/blob/main/tests/ci/omar_upgrade.py) uses local release fixtures and a local Git repository to verify build installation and session recovery. The [browser upgrade test](https://github.com/omar-os/omar/blob/main/web/tests/upgrade-ui.test.mjs) follows an upgrade through a daemon restart. [Discord adapter tests](https://github.com/omar-os/omar/blob/main/src/messaging/discord/tests.rs) cover event handling and routing.
 
 ## Build and validation entry points
 
@@ -71,4 +75,4 @@ cargo test -- --test-threads=1
 
 From `lang/`, `lake build` builds the compiler/library and `lake test` runs the compiler tests. Browser scripts are in [web/package.json](https://github.com/omar-os/omar/blob/main/web/package.json), including `build:spa`, `test`, and `test:e2e`.
 
-The CI Success job requires the Ubuntu build. The optional macOS build uses `continue-on-error: true` so a build failure can leave the workflow run successful. See the workflow for toolchain setup and the test matrix. [CI workflow](https://github.com/omar-os/omar/blob/main/.github/workflows/ci.yml)
+[CI Success](https://github.com/omar-os/omar/blob/main/.github/workflows/ci.yml) requires the Ubuntu build and install-script checks on both Ubuntu architectures and Intel macOS. The macOS build and the separate `macos-latest` install-script job are outside its required checks.

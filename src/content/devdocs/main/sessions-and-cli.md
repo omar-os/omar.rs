@@ -5,13 +5,13 @@ order: 2
 
 ## CLI boundary
 
-[Commands in src/omar.rs](https://github.com/omar-os/omar/blob/main/src/omar.rs) defines the Clap command tree and dispatch. Global `--session` selects a runtime, `--ea` selects an assistant inside it, and `--json` requests structured command results.
+[src/omar.rs](https://github.com/omar-os/omar/blob/main/src/omar.rs) defines the Clap command tree and dispatch. Global `--session` selects a runtime, `--ea` selects an assistant inside it, and `--json` requests structured command results.
 
 The session-facing commands are implemented in [src/sessions.rs](https://github.com/omar-os/omar/blob/main/src/sessions.rs):
 
 | Commands                       | Responsibility                                                  |
 | ------------------------------ | --------------------------------------------------------------- |
-| `up`, `serve`                  | Start or restart a runtime; foreground/background startup paths |
+| `up`                           | Start a runtime or restart a stopped session                    |
 | `upgrade [VERSION]`            | Install a build and restart active sessions                     |
 | `ls`, `info`, `logs`           | Discover and inspect runtimes                                   |
 | `attach --tui`, `attach --web` | Open a runtime interface                                        |
@@ -20,6 +20,8 @@ The session-facing commands are implemented in [src/sessions.rs](https://github.
 | `passwd`, `unlock`, `secret set/ls/rm` | Set the operator password, unlock a session, and manage vault entries |
 | `down`                         | Pause workflows and stop the runtime                            |
 | `rm`                           | Remove a runtime and its state                                  |
+
+`omar up` starts the daemon in the background by default. For new sessions, `--fg` replaces the CLI process with the daemon. A restart reuses the saved Mission Control address unless `--url` replaces it. See [listener and authentication boundaries](http-and-browser.md#listener-and-authentication-boundaries).
 
 The session client sends `omar stop <deployment>` as the `stop` control operation. With `--hard`, it sends `hard_stop` to interrupt the current tag. [CLI dispatch](https://github.com/omar-os/omar/blob/main/src/sessions.rs)
 
@@ -45,9 +47,11 @@ If `omar run` is refused because the vault is locked, the CLI can ask for the pa
 
 ## Build upgrades
 
-`omar upgrade [VERSION]` prepares a build before shutting down sessions. It verifies a release tarball by checksum and defaults to the latest release. The `dev` target builds `main` from source and installs it with `make install`. The command installs into the current executable's directory. See [src/upgrade.rs](https://github.com/omar-os/omar/blob/main/src/upgrade.rs) and [install.sh](https://github.com/omar-os/omar/blob/main/install.sh).
+`omar upgrade [VERSION]` prepares a build before shutting down sessions. It verifies a release tarball by checksum and defaults to the latest release. The `dev` target builds `main` from source and installs it with `make install`. The command installs into the current executable's directory and refuses Homebrew installations. See [src/upgrade.rs](https://github.com/omar-os/omar/blob/main/src/upgrade.rs) and [install.sh](https://github.com/omar-os/omar/blob/main/install.sh).
 
 The upgrade uses the daemon's `down` operation to pause workflows at tag boundaries. It restarts active sessions at their existing URLs with their saved chats and resumes the workflows it recorded as starting or running. If shutdown fails, it attempts to restart sessions that already stopped using the current build. See [state and recovery](state-and-recovery.md#resume-and-rollback).
+
+Mission Control starts [the same upgrade](https://github.com/omar-os/omar/blob/main/src/upgrade.rs) in a detached process so it survives the requesting daemon’s shutdown. The process writes each stage to `OMAR_HOME/upgrade.json`, which the restarted daemon reads for the [upgrade API](http-and-browser.md#build-upgrades).
 
 ## Assistant scope and terminal UI
 
