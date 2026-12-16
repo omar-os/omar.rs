@@ -9,7 +9,7 @@ order: 8
 
 [src/manager/mod.rs](https://github.com/omar-os/omar/blob/main/src/manager/mod.rs) combines prompts and MCP launch context with backend launch commands. [src/tmux/client.rs](https://github.com/omar-os/omar/blob/main/src/tmux/client.rs) supplies tmux operations; [src/backend_runner.rs](https://github.com/omar-os/omar/blob/main/src/backend_runner.rs) supports managed backend execution.
 
-`ea start` waits for the backend’s delivery socket to accept connections if the launch provisioned one. Prompt delivery handles interactive startup prompts. See [EA startup](https://github.com/omar-os/omar/blob/main/src/serve.rs) and [socket readiness](https://github.com/omar-os/omar/blob/main/src/tmux/client.rs).
+[`omar up` and `ea start`](https://github.com/omar-os/omar/blob/main/src/serve.rs) and [`spawn_agent`](https://github.com/omar-os/omar/blob/main/src/mcp.rs) wait for the backend’s delivery socket to accept connections. Without a socket, [`wait_backend_ready`](https://github.com/omar-os/omar/blob/main/src/tmux/client.rs) checks that the process stays alive for 300 ms. Tmux holds the pane so an early exit fails the launch with its status and output. Prompt delivery handles interactive startup prompts.
 
 Delivery follows the transport recorded at launch: managed runner sockets, hook spools, or backend-specific channels such as the Codex app server and opencode HTTP API. Readiness failures can return `NotReady` for retry before sending. The registry's delivery code reports channel failures without falling back to typing into the terminal composer.
 
@@ -42,7 +42,7 @@ The Backends page, `omar connect`, and `omar secret set backends/<name>` share t
 | Browser protocol, rendering, and end-to-end behavior   | [web/tests](https://github.com/omar-os/omar/tree/main/web/tests), [web/playwright.config.ts](https://github.com/omar-os/omar/blob/main/web/playwright.config.ts) |
 | Pi adapter JavaScript                                  | [src/backend/pi/test](https://github.com/omar-os/omar/tree/main/src/backend/pi/test)                                                                             |
 
-The [Playwright performance suite](https://github.com/omar-os/omar/tree/main/web/tests/perf) measures chat switching, message sends, and assistant replies against `omar up --fg --ui` with a stub assistant and synthetic chat history. [Web CI](https://github.com/omar-os/omar/blob/main/.github/workflows/web.yml) runs `npm run test:perf` and uploads the results.
+The [Playwright performance suite](https://github.com/omar-os/omar/tree/main/web/tests/perf) measures chat switching, message sends, and assistant replies against `omar up --fg --ui` with [`sleep` standing in for the assistant](https://github.com/omar-os/omar/blob/main/web/tests/perf/runtime.ts) and synthetic chat history. [Web CI](https://github.com/omar-os/omar/blob/main/.github/workflows/web.yml) runs `npm run test:perf` and uploads the results.
 
 Integration tests create temporary homes and runtime sessions with dedicated tmux servers. They require tmux. Compiler and workflow tests also need the Lean toolchain; fixtures and test scripts show which compiler path or backend each test expects.
 

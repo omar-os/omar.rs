@@ -37,6 +37,8 @@ The session registry lives under `OMAR_HOME` (default `~/.omar`). `Session` reco
 
 The hidden `session-daemon` command reads its private `launch.json`, loads configuration, recovers EA lifecycle state, starts `Serve`, and owns one scheduled-event delivery loop. The loop remains available without a dashboard client.
 
+[Daemon startup](https://github.com/omar-os/omar/blob/main/src/sessions.rs) clears the launcher’s `NO_COLOR` so agents can render colors in tmux. It binds HTTP and any configured view and HTTPS listeners before starting the EA. If the background daemon exits during startup, the CLI reads `logs/runtime.log` and prints the last `Error:` block from this attempt, if present.
+
 The Unix control socket accepts JSON requests with `protocol`, `id`, `incarnation`, and `operation`. The daemon checks the peer UID and all three identity fields before executing the operation. Responses identify the session and contain either `result` or `error`. A restarted session receives a new incarnation, preventing a stale client from addressing it as the old process.
 
 ## Vault ownership
