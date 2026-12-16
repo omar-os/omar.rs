@@ -35,11 +35,19 @@ Run diagram traffic is relayed through `/v1/runs/{id}/diagram`. Chat updates use
 
 ## Listener and authentication boundaries
 
-The plain HTTP listener binds to IPv4 loopback. `omar serve --listen` can add an HTTPS listener backed by `--domain` for ACME or by `--tls-cert` and `--tls-key`. A non-loopback bind requires HTTPS and an operator password. TLS forwards decrypted connections to an internal loopback listener. [Session startup](https://github.com/omar-os/omar/blob/main/src/sessions.rs), [TLS listener](https://github.com/omar-os/omar/blob/main/src/tls.rs)
+[Session startup](https://github.com/omar-os/omar/blob/main/src/sessions.rs) parses `omar up --url` as a scheme, host and optional port. Plain HTTP binds only to loopback. An HTTP URL sets the session address in place of `--port`. An HTTPS URL adds a TLS listener that forwards decrypted connections to an internal loopback listener. A non-loopback bind requires an operator password.
+
+The [TLS listener](https://github.com/omar-os/omar/blob/main/src/tls.rs) uses Let’s Encrypt for domains. ACME validation must reach the listener on public port 443. For an IP address or `localhost`, the daemon generates a self-signed certificate and reuses it across restarts.
 
 The full API requires a browser session cookie or a per-server local bearer token once a password is set or HTTPS is enabled. The SPA checks `GET /auth/me` before loading Mission Control. `POST /auth/login` signs in the operator and unlocks the daemon's vault, and `POST /auth/logout` ends the browser session. Browser sessions expire on daemon restart. Static assets and `/health` remain public. EA callbacks such as `/v1/agent/reply` use the conversation token in the request body. [HTTP dispatch](https://github.com/omar-os/omar/blob/main/src/serve.rs), [Login state](https://github.com/omar-os/omar/blob/main/src/login.rs), [Browser gate](https://github.com/omar-os/omar/blob/main/web/app/gate.tsx)
 
 The optional unauthenticated view listener permits `GET /v1/workflow` for the saved workflow. Its `view_refusal` filter blocks writes, workspace access, memory, secrets, the approved workflow catalog, and run panel credentials. View terminal WebSockets accept resize messages and drop keystrokes. [View filter](https://github.com/omar-os/omar/blob/main/src/serve.rs), [Terminal WebSockets](https://github.com/omar-os/omar/blob/main/src/terminal.rs)
+
+## Build upgrades
+
+`POST /v1/upgrade` starts a [detached upgrade](sessions-and-cli.md#build-upgrades) from a managed session. The JSON field `target` accepts `latest` (the default), a release version, or `dev`. The server returns `202` on startup or `409` if another upgrade is in progress. [Route handlers](https://github.com/omar-os/omar/blob/main/src/serve.rs)
+
+`GET /v1/upgrade` reports the current version and build, any reason the server cannot start an upgrade, and the latest upgrade status. The [Settings dialog](https://github.com/omar-os/omar/blob/main/web/app/upgrade-dialog.tsx) uses the [upgrade client](https://github.com/omar-os/omar/blob/main/web/app/lib/upgrade-client.ts) to poll across the restart and reloads after success.
 
 ## Secrets API
 
@@ -76,17 +84,21 @@ Slack takes each token from its environment when present and otherwise reads it 
 
 Diagram snapshots expose the declared model and environment grants on `DiagramAgent`. Mission Control displays grant names and their literal values or vault entry names in the step inspector. [Diagram snapshot](https://github.com/omar-os/omar/blob/main/src/diagram.rs), [Step inspector](https://github.com/omar-os/omar/blob/main/web/app/step-inspector.tsx)
 
+When switching chats, [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) can send to the selected chat’s URL while its transcript is still loading. [Hidden tabs](https://github.com/omar-os/omar/blob/main/web/app/lib/while-visible.ts) close the chat event stream to free a connection. On reconnect to the same chat and run, the client applies only messages newer than the last sequence it displayed.
+
 Runtime notices arrive on the chat event stream with role `assistant` and the optional `runtime: true` flag. [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) displays these notices while preserving the assistant's turn state.
 
 `GET /v1/chats` summaries derive `awaiting_input` from the saved transcript. It is true when the latest message, skipping progress and runtime notices, is an assistant reply with `question: true`. Mission Control shows “Input needed” for an idle chat with no run. [Chat history](https://github.com/omar-os/omar/blob/main/src/chat_history.rs), [sidebar status](https://github.com/omar-os/omar/blob/main/web/app/chat-history.tsx)
 
 To discard a proposal, Mission Control posts its sequence as `discard_proposal` with the current `revision` to `/v1/workflow`. The server requires both to match the latest saved values, clears the draft, and stores the sequence as `discarded_proposal`. Mission Control uses it to skip discarded designs during transcript replay. The original messages stay in history. [Workspace state](https://github.com/omar-os/omar/blob/main/src/chat_history.rs), [draft client](https://github.com/omar-os/omar/blob/main/web/app/lib/workflow-state.ts), [transcript replay](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx)
 
-`POST /v1/chat` accepts messages during an assistant turn and passes them to backend delivery. Mission Control marks a message as queued while the turn ahead of it is still running. The composer sends each quote as a blockquote with its optional comment. Uploads return an absolute path in the chat's state directory. The composer includes that path in the message, and the transcript loads the image by its generated filename. [Chat routes](https://github.com/omar-os/omar/blob/main/src/serve.rs), [composer format](https://github.com/omar-os/omar/blob/main/web/app/lib/composer.ts), [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx)
+`POST /v1/chat` saves and broadcasts the operator message before waiting for assistant startup or delivery. The [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) assigns delivery tickets in publication order, then releases the chat lock so later messages and replies can appear while delivery waits.
+
+Mission Control marks a message as queued while the turn ahead of it is still running. The composer sends each quote as a blockquote with its optional comment. Uploads return an absolute path in the chat's state directory. The composer includes that path in the message, and the transcript loads the image by its generated filename. [Chat routes](https://github.com/omar-os/omar/blob/main/src/serve.rs), [composer format](https://github.com/omar-os/omar/blob/main/web/app/lib/composer.ts), [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx)
 
 Mission Control batches diagram events by animation frame, with a timer fallback and immediate updates for lifecycle events. The observer coalesces snapshot and response-panel refreshes and aborts its requests on disconnect, including when switching workflows. [Run observer](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx), [request coalescer](https://github.com/omar-os/omar/blob/main/web/app/lib/coalesce.ts)
 
-The [diagram canvas](https://github.com/omar-os/omar/blob/main/web/app/diagram/diagram-canvas.tsx) lays out run snapshots with ELK. Each trigger and effect edge meets its own port on the task card. Logical actions use a triangle marked `L`.
+On compact screens, [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) switches between Workflow and Source with tabs. Chat stays alongside them on tablets and becomes a separate tab on phones. The [diagram canvas](https://github.com/omar-os/omar/blob/main/web/app/diagram/diagram-canvas.tsx) lays out run snapshots with ELK and handles pinch zoom. Each trigger and effect edge meets its own port on the task card. Logical actions use a triangle marked `L`.
 
 The trace explorer reads journal pages and fetches invocation evidence for the selected firing. When shown beside the topology, the selection highlights the reaction and its trigger nodes and edges. [Trace explorer](https://github.com/omar-os/omar/blob/main/web/app/trace-explorer.tsx), [event projection](https://github.com/omar-os/omar/blob/main/web/app/lib/run-trace.ts)
 
