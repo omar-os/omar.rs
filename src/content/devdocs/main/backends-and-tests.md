@@ -75,4 +75,4 @@ cargo test -- --test-threads=1
 
 From `lang/`, `lake build` builds the compiler/library and `lake test` runs the compiler tests. Browser scripts are in [web/package.json](https://github.com/omar-os/omar/blob/main/web/package.json), including `build:spa`, `test`, and `test:e2e`.
 
-[CI Success](https://github.com/omar-os/omar/blob/main/.github/workflows/ci.yml) requires the Ubuntu build and install-script checks on both Ubuntu architectures and Intel macOS. The macOS build and the separate `macos-latest` install-script job are outside its required checks.
+[CI Success](https://github.com/omar-os/omar/blob/main/.github/workflows/ci.yml) requires the Ubuntu build and install-script checks on Ubuntu x64, Ubuntu arm64, and Intel macOS. The optional macOS arm64 build and install-script checks run in a [separate workflow](https://github.com/omar-os/omar/blob/main/.github/workflows/macos.yml) so runner cancellations can’t fail the main CI run.
