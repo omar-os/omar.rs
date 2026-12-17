@@ -1,8 +1,9 @@
 ---
 interface Props {
   lang?: "en" | "zh";
+  framed?: boolean;
 }
-const { lang = "en" } = Astro.props;
+const { lang = "en", framed = false } = Astro.props;
 const zh = lang === "zh";
 const text = (en: string, cn: string) => (zh ? cn : en);
 const teams = [
@@ -377,7 +378,7 @@ const actions = [
 ---
 
 <machine-topology
-  class="topology"
+  class:list={["topology", { framed }]}
   aria-label={text(
     "Illustrative OMAR topology: a timer triggers planning, two teams work in parallel, both results gather for review, feedback triggers a revision, and publishing completes the chain.",
     "OMAR 拓扑演示：定时器触发规划，两个团队并行工作，汇聚结果进行审查，反馈触发修订，最后发布结果。",
@@ -387,7 +388,10 @@ const actions = [
   data-running={text("running", "运行中")}
   data-completed={text("completed", "已完成")}
 >
-  <svg viewBox="0 90 1285 510" aria-hidden="true">
+  <svg
+    viewBox={framed ? "-7 100 1299 490" : "0 90 1285 510"}
+    aria-hidden="true"
+  >
     <defs
       ><pattern
         id="topology-grid"
@@ -675,6 +679,13 @@ const actions = [
     svg {
       min-width: 960px;
     }
+  }
+  .topology.framed {
+    width: var(--workflow-width, 100%);
+    background: var(--bg);
+  }
+  .framed svg {
+    min-width: 0;
   }
   @media (prefers-reduced-motion: reduce) {
     * {

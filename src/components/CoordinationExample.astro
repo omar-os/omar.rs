@@ -1,0 +1,244 @@
+---
+import { coordinationSteps } from "../lib/coordination-steps";
+---
+
+<section
+  class="coordination-section"
+  id="coordination"
+  aria-labelledby="coordination-title"
+>
+  <div class="container">
+    <div class="below-heading">
+      <p class="below-eyebrow">System-Level Determinism</p>
+      <h2 id="coordination-title">See How OMAR Coordinates Your Agents</h2>
+      <p>
+        Define agent roles and connections. OMAR schedules tasks, routes
+        results, and enforces declared outputs at the system level.
+      </p>
+    </div>
+    <coordination-example class="coord-shell" data-playing="false">
+      <div class="coord-meta">
+        <span>Illustrative Agent Run · Example Data</span>
+        <span> Paused · Step 1 of 8 </span>
+      </div>
+      <div
+        class="coord-story"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        <span aria-hidden="true">01</span>
+        <div class="coord-stories">
+          {
+            coordinationSteps.map((step, index) => (
+              <div
+                class="coord-slide"
+                aria-hidden={index !== 0 ? "true" : undefined}
+              >
+                <h3>{step.title}</h3>
+                <p>{step.summary}</p>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+      <div class="coord-controls" aria-label="Illustration playback controls">
+        <div class="coord-transport">
+          <button class="coord-control primary" type="button">
+            Play Example
+          </button>
+          <button
+            class="coord-control"
+            type="button"
+            disabled
+            aria-label="Previous step"
+          >
+            ←
+          </button>
+          <button class="coord-control" type="button" aria-label="Next step">
+            →
+          </button>
+          <button class="coord-control" type="button">Reset</button>
+        </div>
+        <div
+          class="coord-step-list"
+          role="group"
+          aria-label="Go to an example step"
+        >
+          <button
+            type="button"
+            aria-current="step"
+            data-passed="false"
+            aria-label="Step 1 of 8: Configured"
+          >
+            <i> </i>
+            <span>Configured</span>
+          </button>
+          <button
+            type="button"
+            data-passed="false"
+            aria-label="Step 2 of 8: Build"
+          >
+            <i> </i>
+            <span>Build</span>
+          </button>
+          <button
+            type="button"
+            data-passed="false"
+            aria-label="Step 3 of 8: Check"
+          >
+            <i> </i>
+            <span>Check</span>
+          </button>
+          <button
+            type="button"
+            data-passed="false"
+            aria-label="Step 4 of 8: Revise"
+          >
+            <i> </i>
+            <span>Revise</span>
+          </button>
+          <button
+            type="button"
+            data-passed="false"
+            aria-label="Step 5 of 8: Rebuild"
+          >
+            <i> </i>
+            <span>Rebuild</span>
+          </button>
+          <button
+            type="button"
+            data-passed="false"
+            aria-label="Step 6 of 8: Recheck"
+          >
+            <i> </i>
+            <span>Recheck</span>
+          </button>
+          <button
+            type="button"
+            data-passed="false"
+            aria-label="Step 7 of 8: Collect"
+          >
+            <i> </i>
+            <span>Collect</span>
+          </button>
+          <button
+            type="button"
+            data-passed="false"
+            aria-label="Step 8 of 8: Ready"
+          >
+            <i> </i>
+            <span>Ready</span>
+          </button>
+        </div>
+      </div>
+      <button
+        class="coord-details-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="coord-scene"
+        hidden
+      >
+        <span>Show details</span><i aria-hidden="true"></i>
+      </button>
+      <div
+        id="coord-scene"
+        class="coord-scene"
+        role="group"
+        aria-label="A task flows to Build Change. The patch goes to independent Review Change and Run Tests instances. An explicit Collect Results step matches the current patch, accepted review, and test references before preparing an Evidence Package. Revision feedback returns to Build Change."
+      >
+        <div class="coord-column coord-input-column">
+          <div class="coord-node" data-state="active">
+            <div class="coord-node-top">
+              <span>Input</span>
+              <b>Configuring</b>
+            </div>
+            <h3>Task</h3>
+            <p>Scoped issue + repository revision</p>
+            <strong> Input · example task </strong>
+          </div>
+          <span class="coord-down-arrow" aria-hidden="true">↓</span>
+          <div class="coord-node" data-state="idle">
+            <div class="coord-node-top">
+              <span>Agent</span>
+              <b>Ready</b>
+            </div>
+            <h3>Build Change</h3>
+            <code>build_team</code>
+            <p>Creates a patch for the scoped task.</p>
+            <strong>Published · pending</strong>
+          </div>
+        </div>
+        <div class="coord-branch-arrow" aria-hidden="true">
+          <span>patch-r1</span>→
+        </div>
+        <div class="coord-column coord-check-column">
+          <span class="independent-label">Independent Instances</span>
+          <div class="coord-node" data-state="idle">
+            <div class="coord-node-top">
+              <span>Agent</span>
+              <b hidden> </b>
+            </div>
+            <h3>Review Change</h3>
+            <code>review_team</code>
+            <p>Publishes exactly one declared outcome.</p>
+            <strong>Input · patch-r1</strong>
+          </div>
+          <div class="coord-node" data-state="idle">
+            <div class="coord-node-top">
+              <span>Tool</span>
+              <b hidden> </b>
+            </div>
+            <h3>Run Tests</h3>
+            <code>test_team</code>
+            <p>Runs checks against one patch revision.</p>
+            <strong>Output · a test report</strong>
+          </div>
+        </div>
+        <div class="coord-branch-arrow second" aria-hidden="true">
+          <span>evidence</span>→
+        </div>
+        <div class="coord-column coord-output-column">
+          <div class="coord-node" data-state="idle">
+            <div class="coord-node-top">
+              <span>Code</span>
+              <b hidden> </b>
+            </div>
+            <h3>Collect Results</h3>
+            <code>explicit collector</code>
+            <p>Matches patch, review, and test references.</p>
+            <strong>Waiting for patch-r1 results</strong>
+          </div>
+          <span class="coord-down-arrow" aria-hidden="true">↓</span>
+          <div class="coord-node" data-state="idle">
+            <div class="coord-node-top">
+              <span>Artifact</span>
+              <b hidden> </b>
+            </div>
+            <h3>Evidence Package</h3>
+            <p>Patch + review result + test report</p>
+            <strong>Waiting for a matched revision</strong>
+          </div>
+        </div>
+        <div class="revision-route-line">
+          <span>Next Iteration · Delayed</span>
+          <strong> Revision feedback returns to Build Change </strong>
+        </div>
+      </div>
+      <div class="coord-detail">
+        <span>Explicit Collection</span>
+        <p>
+          A revision request cannot satisfy the accepted-review requirement.
+          Results must identify the same patch.
+        </p>
+      </div>
+    </coordination-example>
+    <p class="coord-scope">
+      Determinism applies to scheduling and coordination. Agent responses and
+      external tool actions can still vary.
+    </p>
+  </div>
+</section>
+<script>
+  import "../lib/coordination-example";
+</script>
