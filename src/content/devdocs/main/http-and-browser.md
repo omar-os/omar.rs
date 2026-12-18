@@ -24,7 +24,7 @@ The HTTP implementation uses TCP streams and blocking connection handlers. Reque
 | `GET /v1/runs/{id}/checkpoints`                       | Inspect recovery points                            |
 | `POST /v1/runs/{id}/rollback`, `/mutate`              | Restore or change a run                            |
 | `/v1/chat`, `/v1/chats`                               | Messages and conversation lifecycle                |
-| `POST /v1/chat/attachments`, `GET /v1/chat/attachments/{name}` | Upload image bytes or read a saved chat image |
+| `POST /v1/chat/attachments`, `GET /v1/chat/attachments/{name}` | Upload or retrieve an operator attachment |
 | `GET /v1/chat/files/{id}` | Read a file copied from an assistant reply |
 | `GET /v1/workspaces/{id}/raw?path=…` | Read a file from the current worktree or add `&snapshot=…` for a saved version |
 | `GET /v1/workflow`, `POST /v1/workflow`                | Read or update the chat's workflow state            |
@@ -104,7 +104,11 @@ To discard a proposal, Mission Control posts its sequence as `discard_proposal` 
 
 `POST /v1/chat` saves and broadcasts the operator message before waiting for assistant startup or delivery. The [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) assigns delivery tickets in publication order, then releases the chat lock so later messages and replies can appear while delivery waits.
 
-Mission Control marks a message as queued while the turn ahead of it is still running. The composer sends each quote as a blockquote with its optional comment. Uploads return an absolute path in the chat's state directory. The composer includes that path in the message, and the transcript loads the image by its generated filename. [Chat routes](https://github.com/omar-os/omar/blob/main/src/serve.rs), [composer format](https://github.com/omar-os/omar/blob/main/web/app/lib/composer.ts), [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx)
+[Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) marks a message as queued while the turn ahead of it is still running. The [composer](https://github.com/omar-os/omar/blob/main/web/app/lib/composer.ts) sends each quote as a blockquote with its optional comment.
+
+The [browser client](https://github.com/omar-os/omar/blob/main/web/app/lib/runtime-client.ts) posts raw bytes for any file up to 10 MiB, with the extension in `X-Attachment-Extension`. The [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) saves the file in the chat’s state directory and returns its absolute path. The composer appends it to the message as `[Attached image: <path>]` or `[Attached file: <path>]`.
+
+The [transcript](https://github.com/omar-os/omar/blob/main/web/app/chat-message.tsx) uses the generated filename to retrieve each attachment. It previews PNG, JPEG, GIF and WebP images identified by the server from their leading bytes. Other files appear as download links.
 
 Mission Control batches diagram events by animation frame, with a timer fallback and immediate updates for lifecycle events. The observer coalesces snapshot and response-panel refreshes and aborts its requests on disconnect, including when switching workflows. [Run observer](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx), [request coalescer](https://github.com/omar-os/omar/blob/main/web/app/lib/coalesce.ts)
 
