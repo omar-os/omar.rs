@@ -22,11 +22,11 @@ OMAR runs agent processes and coordinates their work. The Rust `omar` binary own
 
 ## Ownership and execution
 
-A runtime session has its own daemon, state directory, control socket, and tmux server. Within it, an executive assistant (EA) owns a namespace of agents, projects, memory, and scheduled events. A session can contain several EAs.
+A runtime session has its own daemon, state directory, control socket, and tmux server. Within it, an OMAR agent owns a namespace of agents, projects, memory, and scheduled events. A session can contain several OMAR agents. The CLI and Rust code still use `ea` for this role.
 
 There are two paths for coordinating work:
 
-- An assistant uses MCP tools to spawn workers, send messages, and track tasks.
+- An OMAR agent uses MCP tools to spawn workers, send messages, and track tasks.
 - A compiled `.omar` program defines teams, ports, connections, reactions, and timers. The runtime decides which reactions run and validates their results.
 
 Both paths use the backend adapters to launch and communicate with agents. The terminal dashboard and browser are interfaces to this machinery; the session daemon owns the background runtime.

@@ -35,6 +35,16 @@ Run admission accepts `retry_seconds` and defaults to 300. Mission Control sends
 
 Run diagram traffic is relayed through `/v1/runs/{id}/diagram`. Chat updates use the event stream at `GET /v1/chat/events`. Agent terminals use WebSocket routes under `/v1/agents/{name}/terminal`.
 
+## Chat agents and terminals
+
+The [Agents panel](https://github.com/omar-os/omar/blob/main/web/app/agents-panel.tsx) reads `GET /v1/agents`. The [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) joins the chat’s live worker sessions with task, project and parent records. Workflow agents are outside this list.
+
+[Prompt notices](https://github.com/omar-os/omar/blob/main/web/app/blocked-prompts.tsx) use `GET /v1/agents/blocked` for the OMAR agent and its workers. `POST /v1/agents/blocked/dismiss` takes an `agent` name or `null` for the OMAR agent. Dismissal clears the shared mark without answering the terminal prompt.
+
+The [terminal client](https://github.com/omar-os/omar/blob/main/web/app/agent-terminal.tsx) handles xterm.js selections and OSC 52 clipboard requests forwarded by tmux. [Clipboard helpers](https://github.com/omar-os/omar/blob/main/web/app/lib/terminal-clipboard.ts) decode the payload and attempt a browser copy.
+
+The [backend menu](https://github.com/omar-os/omar/blob/main/web/app/backend-menu.tsx) reads cached connection and version information from `GET /v1/agent/backends`. `POST /v1/agent/backend` restarts the OMAR agent with the requested backend.
+
 ## Reply files and artifacts
 
 `POST /v1/agent/reply` copies each file from [`omar_reply`](mcp.md#assistant-and-worker-coordination) into the chat’s state directory at send time. The optional `ChatMessage.files` array carries each copy’s `id`, `name`, and `size` in bytes. [Artifact reads](https://github.com/omar-os/omar/blob/main/src/artifacts.rs) use the same path checks as previews and only serve the current chat’s workspaces.
@@ -49,7 +59,7 @@ Mission Control [matches Markdown links](https://github.com/omar-os/omar/blob/ma
 
 The [TLS listener](https://github.com/omar-os/omar/blob/main/src/tls.rs) uses Let’s Encrypt for domains. ACME validation must reach the listener on public port 443. For an IP address or `localhost`, the daemon generates a self-signed certificate and reuses it across restarts.
 
-The full API requires a browser session cookie or a per-server local bearer token once a password is set or HTTPS is enabled. The SPA checks `GET /auth/me` before loading Mission Control. `POST /auth/login` signs in the operator and unlocks the daemon's vault, and `POST /auth/logout` ends the browser session. Browser sessions expire on daemon restart. Static assets and `/health` remain public. EA callbacks such as `/v1/agent/reply` use the conversation token in the request body. [HTTP dispatch](https://github.com/omar-os/omar/blob/main/src/serve.rs), [Login state](https://github.com/omar-os/omar/blob/main/src/login.rs), [Browser gate](https://github.com/omar-os/omar/blob/main/web/app/gate.tsx)
+The full API requires a browser session cookie or a per-server local bearer token once a password is set or HTTPS is enabled. The SPA checks `GET /auth/me` before loading Mission Control. `POST /auth/login` signs in the operator and unlocks the daemon's vault, and `POST /auth/logout` ends the browser session. Browser sessions expire on daemon restart. Static assets and `/health` remain public. OMAR agent callbacks such as `/v1/agent/reply` use the conversation token in the request body. [HTTP dispatch](https://github.com/omar-os/omar/blob/main/src/serve.rs), [Login state](https://github.com/omar-os/omar/blob/main/src/login.rs), [Browser gate](https://github.com/omar-os/omar/blob/main/web/app/gate.tsx)
 
 The optional unauthenticated view listener permits `GET /v1/workflow` for the saved workflow. Its `view_refusal` filter blocks writes, workspace access, memory, secrets, the approved workflow catalog, and run panel credentials. View terminal WebSockets accept resize messages and drop keystrokes. [View filter](https://github.com/omar-os/omar/blob/main/src/serve.rs), [Terminal WebSockets](https://github.com/omar-os/omar/blob/main/src/terminal.rs)
 
@@ -96,7 +106,9 @@ Diagram snapshots expose the declared model and environment grants on `DiagramAg
 
 When switching chats, [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) can send to the selected chat’s URL while its transcript is still loading. [Hidden tabs](https://github.com/omar-os/omar/blob/main/web/app/lib/while-visible.ts) close the chat event stream to free a connection. On reconnect to the same chat and run, the client applies only messages newer than the last sequence it displayed.
 
-Runtime notices arrive on the chat event stream with role `assistant` and the optional `runtime: true` flag. [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) displays these notices while preserving the assistant's turn state.
+Runtime notices arrive on the chat event stream with role `assistant` and `runtime: true`. [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) keeps the turn open unless the notice sets `ends_turn: true`, for example when the server detects a signed-out assistant.
+
+Escape in a waiting chat sends `POST /v1/chat/stop`. The [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) asks the backend to interrupt and ends the pending turn with an `interrupted: true` notice. If the interrupt fails or is unsupported, the assistant may still reply.
 
 `GET /v1/chats` summaries derive `awaiting_input` from the saved transcript. It is true when the latest message, skipping progress and runtime notices, is an assistant reply with `question: true`. Mission Control shows “Input needed” for an idle chat with no run. [Chat history](https://github.com/omar-os/omar/blob/main/src/chat_history.rs), [sidebar status](https://github.com/omar-os/omar/blob/main/web/app/chat-history.tsx)
 
@@ -104,7 +116,7 @@ To discard a proposal, Mission Control posts its sequence as `discard_proposal` 
 
 `POST /v1/chat` saves and broadcasts the operator message before waiting for assistant startup or delivery. The [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) assigns delivery tickets in publication order, then releases the chat lock so later messages and replies can appear while delivery waits.
 
-[Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) marks a message as queued while the turn ahead of it is still running. The [composer](https://github.com/omar-os/omar/blob/main/web/app/lib/composer.ts) sends each quote as a blockquote with its optional comment.
+[Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) marks a message as queued while the turn ahead of it is still running. The [quote editor](https://github.com/omar-os/omar/blob/main/web/app/composer-quotes.tsx) keeps pending quotes as chips. The [composer](https://github.com/omar-os/omar/blob/main/web/app/lib/composer.ts) sends each quote as a blockquote with its optional comment.
 
 The [browser client](https://github.com/omar-os/omar/blob/main/web/app/lib/runtime-client.ts) posts raw bytes for any file up to 10 MiB, with the extension in `X-Attachment-Extension`. The [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) saves the file in the chat’s state directory and returns its absolute path. The composer appends it to the message as `[Attached image: <path>]` or `[Attached file: <path>]`.
 

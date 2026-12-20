@@ -5,7 +5,7 @@ order: 2
 
 ## CLI boundary
 
-[src/omar.rs](https://github.com/omar-os/omar/blob/main/src/omar.rs) defines the Clap command tree and dispatch. Global `--session` selects a runtime, `--ea` selects an assistant inside it, and `--json` requests structured command results.
+[src/omar.rs](https://github.com/omar-os/omar/blob/main/src/omar.rs) defines the Clap command tree and dispatch. Global `--session` selects a runtime, `--ea` selects an OMAR agent inside it, and `--json` requests structured command results.
 
 The session-facing commands are implemented in [src/sessions.rs](https://github.com/omar-os/omar/blob/main/src/sessions.rs):
 
@@ -16,7 +16,7 @@ The session-facing commands are implemented in [src/sessions.rs](https://github.
 | `ls`, `info`, `logs`           | Discover and inspect runtimes                                   |
 | `attach --tui`, `attach --web` | Open a runtime interface                                        |
 | `run`, `runs`                  | Submit a program and inspect runs                               |
-| `ea`                           | Manage assistants and their events                              |
+| `ea`                           | Manage OMAR agents and their events                              |
 | `passwd`, `unlock`, `secret set/ls/rm` | Set the operator password, unlock a session, and manage vault entries |
 | `down`                         | Pause workflows and stop the runtime                            |
 | `rm`                           | Remove a runtime and its state                                  |
@@ -35,9 +35,9 @@ The session client sends `omar stop <deployment>` as the `stop` control operatio
 
 The session registry lives under `OMAR_HOME` (default `~/.omar`). `Session` records the name, process, state directory, socket, executable/build identity, tmux server, and HTTP URL. `OMAR_STATE_DIR` selects the runtime state root.
 
-The hidden `session-daemon` command reads its private `launch.json`, loads configuration, recovers EA lifecycle state, starts `Serve`, and owns one scheduled-event delivery loop. The loop remains available without a dashboard client.
+The hidden `session-daemon` command reads its private `launch.json`, loads configuration, recovers OMAR agent lifecycle state, starts `Serve`, and owns one scheduled-event delivery loop. The loop remains available without a dashboard client.
 
-[Daemon startup](https://github.com/omar-os/omar/blob/main/src/sessions.rs) clears the launcher’s `NO_COLOR` so agents can render colors in tmux. It binds HTTP and any configured view and HTTPS listeners before starting the EA. If the background daemon exits during startup, the CLI reads `logs/runtime.log` and prints the last `Error:` block from this attempt, if present.
+[Daemon startup](https://github.com/omar-os/omar/blob/main/src/sessions.rs) clears the launcher’s `NO_COLOR` so agents can render colors in tmux. It binds HTTP and any configured view and HTTPS listeners before starting the OMAR agent. If the background daemon exits during startup, the CLI reads `logs/runtime.log` and prints the last `Error:` block from this attempt, if present.
 
 The Unix control socket accepts JSON requests with `protocol`, `id`, `incarnation`, and `operation`. The daemon checks the peer UID and all three identity fields before executing the operation. Responses identify the session and contain either `result` or `error`. A restarted session receives a new incarnation, preventing a stale client from addressing it as the old process.
 
@@ -57,8 +57,8 @@ Mission Control starts [the same upgrade](https://github.com/omar-os/omar/blob/m
 
 ## Assistant scope and terminal UI
 
-[src/ea.rs](https://github.com/omar-os/omar/blob/main/src/ea.rs) defines EA IDs, registry entries, and scoped tmux names. [src/ea_lifecycle.rs](https://github.com/omar-os/omar/blob/main/src/ea_lifecycle.rs) handles lifecycle admission and recovery.
+[src/ea.rs](https://github.com/omar-os/omar/blob/main/src/ea.rs) defines OMAR agent IDs, registry entries, and scoped tmux names. [src/ea_lifecycle.rs](https://github.com/omar-os/omar/blob/main/src/ea_lifecycle.rs) handles lifecycle admission and recovery.
 
 [src/app.rs](https://github.com/omar-os/omar/blob/main/src/app.rs) holds terminal application state; [src/ui/dashboard.rs](https://github.com/omar-os/omar/blob/main/src/ui/dashboard.rs) renders it. Tmux operations live in [src/tmux](https://github.com/omar-os/omar/tree/main/src/tmux). Persistent scheduled events and delivery belong to [src/scheduler](https://github.com/omar-os/omar/tree/main/src/scheduler), separate from the workflow runtime's logical timers.
 
-The terminal dashboard hides assistants whose Mission Control chats are archived or deleted. It falls back to the full registry if the filter would leave no assistants. On refresh, if the active assistant is hidden, the dashboard switches to a visible one. Restoring an archived chat makes its assistant visible again. [EA registry](https://github.com/omar-os/omar/blob/main/src/ea.rs), [dashboard refresh](https://github.com/omar-os/omar/blob/main/src/app.rs)
+The terminal dashboard hides OMAR agents whose Mission Control chats are archived or deleted. It falls back to the full registry if the filter would leave no agents. On refresh, if the active OMAR agent is hidden, the dashboard switches to a visible one. Restoring an archived chat makes its OMAR agent visible again. [Agent registry](https://github.com/omar-os/omar/blob/main/src/ea.rs), [dashboard refresh](https://github.com/omar-os/omar/blob/main/src/app.rs)
