@@ -24,6 +24,8 @@ For Claude, Codex, OpenCode and Pi, workflow agents default to [the protocol run
 | [OpenCode](https://github.com/omar-os/omar/blob/main/src/backend_runner/opencode.rs) | `opencode serve` with HTTP `prompt_async` and an event stream | `session.idle` |
 | [Pi](https://github.com/omar-os/omar/blob/main/src/backend_runner/pi.rs) | `pi --mode rpc` with OMAR’s tool extension | `agent_settled` |
 
+The drivers share a [tool call formatter](https://github.com/omar-os/omar/blob/main/src/backend_runner/tool_line.rs). The pane shows a redacted input summary at the start of a call, then its outcome and duration. The [turn trace](https://github.com/omar-os/omar/blob/main/src/trace.rs) records the summary and `duration_ms`.
+
 Driver tests replay [protocol fixtures](https://github.com/omar-os/omar/tree/main/tests/fixtures/protocol). The driver uses these events to advance its inbox. The runtime releases task effects only after it accepts [`omar_complete`](mcp.md#workflow-invocation-protocol).
 
 The topology launcher uses the backend's `model_flag` when an agent specifies a model, including launches for new conversation windows. OpenCode also writes the model into its launch config for prompts delivered over HTTP. Jev uses the invocation's model in its request, ahead of its environment default. [Topology launcher](https://github.com/omar-os/omar/blob/main/src/topology.rs), [OpenCode adapter](https://github.com/omar-os/omar/blob/main/src/backend/opencode.rs), [Jev adapter](https://github.com/omar-os/omar/blob/main/src/backend/jev.rs)
@@ -65,7 +67,7 @@ The Backends page, `omar connect`, and `omar secret set backends/<name>` share t
 | Browser protocol, rendering, and end-to-end behavior   | [web/tests](https://github.com/omar-os/omar/tree/main/web/tests), [web/playwright.config.ts](https://github.com/omar-os/omar/blob/main/web/playwright.config.ts) |
 | Pi adapter JavaScript                                  | [src/backend/pi/test](https://github.com/omar-os/omar/tree/main/src/backend/pi/test)                                                                             |
 
-The [Playwright performance suite](https://github.com/omar-os/omar/tree/main/web/tests/perf) measures chat switching, message sends, and assistant replies against `omar up --fg --ui` with [`sleep` standing in for the assistant](https://github.com/omar-os/omar/blob/main/web/tests/perf/runtime.ts) and synthetic chat history. [Web CI](https://github.com/omar-os/omar/blob/main/.github/workflows/web.yml) runs `npm run test:perf` and uploads the results.
+The [Playwright performance suite](https://github.com/omar-os/omar/tree/main/web/tests/perf) measures chat switching, [history paging](https://github.com/omar-os/omar/blob/main/web/tests/perf/chat-paging.spec.ts), message sends, and assistant replies against `omar up --fg --ui` with [`sleep` standing in for the assistant](https://github.com/omar-os/omar/blob/main/web/tests/perf/runtime.ts) and synthetic chat history. [Web CI](https://github.com/omar-os/omar/blob/main/.github/workflows/web.yml) runs `npm run test:perf` and uploads the results.
 
 Integration tests create temporary homes and runtime sessions with dedicated tmux servers. They require tmux. Compiler and workflow tests also need the Lean toolchain; fixtures and test scripts show which compiler path or backend each test expects.
 

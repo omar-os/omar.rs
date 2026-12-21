@@ -25,6 +25,7 @@ The HTTP implementation uses TCP streams and blocking connection handlers. Reque
 | `POST /v1/runs/{id}/rollback`, `/mutate`              | Restore or change a run                            |
 | `/v1/chat`, `/v1/chats`                               | Messages and conversation lifecycle                |
 | `POST /v1/chat/attachments`, `GET /v1/chat/attachments/{name}` | Upload or retrieve an operator attachment |
+| `GET /v1/chat/files` | List files from all assistant replies in the chat |
 | `GET /v1/chat/files/{id}` | Read a file copied from an assistant reply |
 | `GET /v1/workspaces/{id}/raw?path=…` | Read a file from the current worktree or add `&snapshot=…` for a saved version |
 | `GET /v1/workflow`, `POST /v1/workflow`                | Read or update the chat's workflow state            |
@@ -33,7 +34,7 @@ The HTTP implementation uses TCP streams and blocking connection handlers. Reque
 
 Run admission accepts `retry_seconds` and defaults to 300. Mission Control sends this field from the deploy dialog. See [the request struct](https://github.com/omar-os/omar/blob/main/src/serve.rs) and [the deploy dialog](https://github.com/omar-os/omar/blob/main/web/app/deploy-confirmation.tsx).
 
-Run diagram traffic is relayed through `/v1/runs/{id}/diagram`. Chat updates use the event stream at `GET /v1/chat/events`. Agent terminals use WebSocket routes under `/v1/agents/{name}/terminal`.
+Run diagram traffic is relayed through `/v1/runs/{id}/diagram`. Agent terminals use WebSocket routes under `/v1/agents/{name}/terminal`.
 
 ## Chat agents and terminals
 
@@ -104,7 +105,13 @@ Slack takes each token from its environment when present and otherwise reads it 
 
 Diagram snapshots expose the declared model and environment grants on `DiagramAgent`. Mission Control displays grant names and their literal values or vault entry names in the step inspector. [Diagram snapshot](https://github.com/omar-os/omar/blob/main/src/diagram.rs), [Step inspector](https://github.com/omar-os/omar/blob/main/web/app/step-inspector.tsx)
 
-When switching chats, [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) can send to the selected chat’s URL while its transcript is still loading. [Hidden tabs](https://github.com/omar-os/omar/blob/main/web/app/lib/while-visible.ts) close the chat event stream to free a connection. On reconnect to the same chat and run, the client applies only messages newer than the last sequence it displayed.
+When switching chats, [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) can send to the selected chat’s URL while its transcript is still loading.
+
+The [chat stream](https://github.com/omar-os/omar/blob/main/src/serve.rs) replays the full history by default. Mission Control opens `GET /v1/chat/events?tail=50` for the newest 50 messages and live updates. If the latest proposal predates that page, a separate `latest_proposal` event restores the design without adding an out-of-order message.
+
+Near the top of the transcript, the [client](https://github.com/omar-os/omar/blob/main/web/app/lib/runtime-client.ts) requests `GET /v1/chat/messages?before=<sequence>&limit=50`. The server returns the last messages strictly before that sequence, oldest first, with `more` indicating whether older messages remain. The limit defaults to 50 and is clamped to 1–500.
+
+[Hidden tabs](https://github.com/omar-os/omar/blob/main/web/app/lib/while-visible.ts) close the chat event stream to free a connection. On reconnect to the same chat and run, Mission Control skips messages already displayed. If a sequence gap separates the replay from the displayed messages, it starts over with the newest page.
 
 Runtime notices arrive on the chat event stream with role `assistant` and `runtime: true`. [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) keeps the turn open unless the notice sets `ends_turn: true`, for example when the server detects a signed-out assistant.
 
@@ -124,7 +131,7 @@ The [transcript](https://github.com/omar-os/omar/blob/main/web/app/chat-message.
 
 Mission Control batches diagram events by animation frame, with a timer fallback and immediate updates for lifecycle events. The observer coalesces snapshot and response-panel refreshes and aborts its requests on disconnect, including when switching workflows. [Run observer](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx), [request coalescer](https://github.com/omar-os/omar/blob/main/web/app/lib/coalesce.ts)
 
-On compact screens, [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) switches between Workflow and Source with tabs. Chat stays alongside them on tablets and becomes a separate tab on phones. The [diagram canvas](https://github.com/omar-os/omar/blob/main/web/app/diagram/diagram-canvas.tsx) lays out run snapshots with ELK and handles pinch zoom. Each trigger and effect edge meets its own port on the task card. Logical actions use a triangle marked `L`.
+On compact screens, [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) switches between Workflow and Source with tabs. Chat stays alongside them on tablets and becomes a separate tab on phones. The [diagram canvas](https://github.com/omar-os/omar/blob/main/web/app/diagram/diagram-canvas.tsx) lays out run snapshots with ELK and handles pinch zoom. Task cards are chevrons. Trigger edges meet the left notch and effect edges leave the right point. Logical actions use a triangle marked `L`.
 
 The trace explorer reads journal pages and fetches invocation evidence for the selected firing. When shown beside the topology, the selection highlights the reaction and its trigger nodes and edges. [Trace explorer](https://github.com/omar-os/omar/blob/main/web/app/trace-explorer.tsx), [event projection](https://github.com/omar-os/omar/blob/main/web/app/lib/run-trace.ts)
 
