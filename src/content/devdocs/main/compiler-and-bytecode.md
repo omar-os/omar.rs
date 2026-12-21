@@ -36,7 +36,9 @@ An agent can declare `coder : Claude(model = "claude-haiku-5-5")` with an option
 
 A team can grant a variable to its agents with `env NAME(agent) = vault("id")` or `env NAME(agent) = "literal"`. The compiler attaches an `env` array to each affected `spawn_agent`. Each entry has a `name` and either a `vault` entry name or a literal `value`. The compiler and VM check names, reserved vault namespaces, agent eligibility, and duplicate grants. [Language spec](https://github.com/omar-os/omar/blob/main/lang/spec.md), [VM validation](https://github.com/omar-os/omar/blob/main/src/topology.rs)
 
-Instructions describe declarations and connections: instances, agents, ports, imported types, state, parameters, timers, and reactions. They also include plan/control operations. Read the enum for the complete vocabulary rather than copying it into a second specification.
+Instructions describe declarations and connections: instances, agents, ports, imported types, state, parameters, timers, and reactions. They also include plan/control operations.
+
+A task or reaction can write its team’s outputs and actions or a direct child’s input. In [the stub workflow](https://github.com/omar-os/omar/blob/main/tests/ci/contained_input_stub.omar), `task lead(request) -> first.brief` writes the child’s input at the tag when the task fires. That input needs no operator value. The compiler and VM reject connections from an action to an input or output.
 
 The runtime validates declarations, identifiers, references, types, and topology before execution. Compiler output is not a substitute for runtime validation.
 
