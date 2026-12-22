@@ -40,6 +40,10 @@ Run diagram traffic is relayed through `/v1/runs/{id}/diagram`. Agent terminals 
 
 The [Agents panel](https://github.com/omar-os/omar/blob/main/web/app/agents-panel.tsx) reads `GET /v1/agents`. The [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) joins the chat’s live worker sessions with task, project and parent records. Workflow agents are outside this list.
 
+[Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) opens a nested [agent chat](https://github.com/omar-os/omar/blob/main/web/app/agent-chat.tsx) or terminal. The [activity API](https://github.com/omar-os/omar/blob/main/src/agent_stream.rs) uses `/v1/agents/{name}` for a worker and `/v1/agent` for the OMAR agent. Under either prefix, `GET /events?before=N&limit=M` pages through history and `GET /events/stream?after=N` streams later records over SSE.
+
+The runner accepts `POST /message` with `text`, `POST /interrupt` to stop a turn and `POST /approval` with an `id` and a `decision` of `allow` or `deny`. Messages join the current turn when supported or queue for the next turn.
+
 [Prompt notices](https://github.com/omar-os/omar/blob/main/web/app/blocked-prompts.tsx) use `GET /v1/agents/blocked` for the OMAR agent and its workers. `POST /v1/agents/blocked/dismiss` takes an `agent` name or `null` for the OMAR agent. Dismissal clears the shared mark without answering the terminal prompt.
 
 The [terminal client](https://github.com/omar-os/omar/blob/main/web/app/agent-terminal.tsx) handles xterm.js selections and OSC 52 clipboard requests forwarded by tmux. [Clipboard helpers](https://github.com/omar-os/omar/blob/main/web/app/lib/terminal-clipboard.ts) decode the payload and attempt a browser copy.
@@ -85,6 +89,8 @@ Secret values are write-only. The browser uses the same routes under `/chats/{id
 
 Slack Socket Mode and Discord Gateway events are normalized for the shared messaging gateway. The gateway checks sender and conversation access, deduplicates events, and calls the runtime HTTP client, which polls for assistant replies and monitors runs until they leave an active status. See [slack.rs](https://github.com/omar-os/omar/blob/main/src/messaging/slack.rs), [discord.rs](https://github.com/omar-os/omar/blob/main/src/messaging/discord.rs), [the shared gateway](https://github.com/omar-os/omar/blob/main/src/messaging/mod.rs), and [the runtime client](https://github.com/omar-os/omar/blob/main/src/messaging/runtime.rs).
 
+The [Discord attachment handler](https://github.com/omar-os/omar/blob/main/src/messaging/discord/attachments.rs) downloads up to 10 files totaling at most 25 MiB per message from Discord’s CDN. It saves them under `messaging/attachments/<uuid>/` and appends a JSON list of original filenames and absolute local paths to the assistant prompt. If preparation fails, the gateway sends nothing to the assistant.
+
 Discord uses `allowedUsers` for DM access. Server access requires the configured guild and either an approved parent text channel or a matching `discordServer.allowedRoles` role. With `allowAllMembers` enabled, human members can use approved channels. With the default `false`, members must match a configured role or, if the role list is empty, appear in `allowedUsers`. The router verifies channel metadata and re-fetches membership when access depends on a role. The runtime client scopes chats by user in DMs and by thread on the server. [Messaging config](https://github.com/omar-os/omar/blob/main/src/messaging/config.rs), [Discord server routing](https://github.com/omar-os/omar/blob/main/src/messaging/discord/server.rs)
 
 | Route | Purpose |
@@ -107,7 +113,7 @@ Diagram snapshots expose the declared model and environment grants on `DiagramAg
 
 When switching chats, [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) can send to the selected chat’s URL while its transcript is still loading.
 
-The [chat stream](https://github.com/omar-os/omar/blob/main/src/serve.rs) replays the full history by default. Mission Control opens `GET /v1/chat/events?tail=50` for the newest 50 messages and live updates. If the latest proposal predates that page, a separate `latest_proposal` event restores the design without adding an out-of-order message.
+The [chat stream](https://github.com/omar-os/omar/blob/main/src/serve.rs) replays the full history by default. Mission Control opens `GET /v1/chat/events?tail=7&agent=1` for the newest seven messages and live updates. If the latest proposal predates that page, a separate `latest_proposal` event restores the design without adding an out-of-order message. The stream also carries the OMAR agent’s activity. The client resumes it with `agent_after=<sequence>` in place of `agent=1`. Each chat message’s optional `agent_seq` records the last agent event at publication so the [browser](https://github.com/omar-os/omar/blob/main/web/app/lib/agent-events.ts) can place activity between messages.
 
 Near the top of the transcript, the [client](https://github.com/omar-os/omar/blob/main/web/app/lib/runtime-client.ts) requests `GET /v1/chat/messages?before=<sequence>&limit=50`. The server returns the last messages strictly before that sequence, oldest first, with `more` indicating whether older messages remain. The limit defaults to 50 and is clamped to 1–500.
 
