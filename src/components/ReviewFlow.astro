@@ -1,0 +1,359 @@
+---
+interface Props {
+  t: (en: string, cn: string) => string;
+}
+const { t } = Astro.props;
+const repo =
+  "https://github.com/omar-os/omar/blob/65463561abffa4d24a06132e5d886646320f8e34/";
+const tasks = [
+  {
+    line: 9,
+    agent: "planner",
+    input: "request",
+    output: "plan",
+    title: t("Draft", "起草"),
+  },
+  {
+    line: 16,
+    agent: "reviewer",
+    input: "plan",
+    output: "critique",
+    title: t("Review", "审查"),
+  },
+  {
+    line: 23,
+    agent: "planner",
+    input: "critique",
+    output: "result",
+    title: t("Finalize", "定稿"),
+  },
+];
+// Start with the handoff that shows both an incoming and outgoing message.
+const initialTask = 1;
+// Each output supplies the following task’s input.
+const messages = [
+  t("A request from the user", "用户的请求"),
+  t("A draft from the planner", "规划智能体起草的方案"),
+  t("Feedback from the reviewer", "审查智能体提出的反馈"),
+  t("The revised plan", "修改后的方案"),
+];
+const checks = [
+  {
+    rule: t("A final answer requires review.", "必须先收到评审意见才能定稿。"),
+    verified: true,
+  },
+  {
+    rule: t(
+      "Only the reviewer can send feedback.",
+      "只有审查智能体能提供所需的评审意见。",
+    ),
+    verified: true,
+  },
+  {
+    rule: t(
+      "Every draft gets reviewed, even if the run stops.",
+      "即使运行提前中止，每一份草稿也都会经过审查。",
+    ),
+    verified: false,
+  },
+];
+---
+
+<section
+  class="below-section feature"
+  id="language"
+  aria-labelledby="language-title"
+>
+  <div class="container feature-layout">
+    <div class="below-heading">
+      <p class="below-eyebrow">{t("Workflow Code", "工作流代码")}</p>
+      <h2 id="language-title">
+        {
+          t(
+            "The OMAR Language Turns Tasks into Workflows",
+            "OMAR 语言将任\u2060务连接成工作流",
+          )
+        }
+      </h2>
+      <p>
+        {
+          t(
+            "OMAR turns your instructions into editable workflow code. You control who handles each task, what it needs to start, and where its results go.",
+            "OMAR 根据你的指令自动生成可编辑的工作流代码。你可以指定每项任务由谁执行、启动需要哪些输入，以及结果发给谁。",
+          )
+        }
+      </p>
+    </div>
+    <div class="program">
+      <div class="editor">
+        <div class="editor-head">
+          <span class="panel-name">
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"></path>
+            </svg>
+            ReviewFlow.omar</span
+          ><span>{t("Select a Task", "选择任务")}</span>
+        </div>
+        <div
+          class="source-lines"
+          role="group"
+          aria-label={t("Select a task", "选择任务")}
+        >
+          {
+            tasks.map(({ line, agent, input, output }, i) => (
+              <button data-task={i} aria-pressed={i === initialTask}>
+                <span class="line" aria-hidden="true">
+                  {line}
+                </span>
+                <code>
+                  <b>task</b> {agent}(<em>{input}</em>) {"->"}{" "}
+                  <strong>{output}</strong>
+                </code>
+              </button>
+            ))
+          }
+        </div>
+      </div>
+      <div
+        class="flow-graph"
+        role="group"
+        aria-label={t("ReviewFlow diagram", "ReviewFlow 工作流图")}
+      >
+        {
+          tasks.map(({ agent, title, input }, i) => (
+            <>
+              <span
+                aria-hidden="true"
+                class="connector"
+                data-flow={
+                  i === initialTask
+                    ? "in"
+                    : i === initialTask + 1
+                      ? "out"
+                      : undefined
+                }
+              >
+                <span>{input}</span>
+              </span>
+              <button data-node={i} aria-pressed={i === initialTask}>
+                {title}
+                <small>{agent}</small>
+              </button>
+            </>
+          ))
+        }
+        <span class="connector" aria-hidden="true"><span>result</span></span>
+      </div>
+      <div class="explanation" aria-live="polite" aria-atomic="true">
+        {
+          tasks.map(({ input, output }, i) => (
+            <dl data-explanation aria-hidden={i !== initialTask}>
+              <div>
+                <dt>
+                  {t("Receives", "接收")} <code>{input}</code>
+                </dt>
+                <dd>{messages[i]}</dd>
+              </div>
+              <div>
+                <dt>
+                  {t("Sends", "发送")} <code>{output}</code>
+                </dt>
+                <dd>{messages[i + 1]}</dd>
+              </div>
+            </dl>
+          ))
+        }
+      </div>
+    </div>
+    <div class="resource-links">
+      <a
+        class="below-link"
+        href={import.meta.env.BASE_URL + "landing/review-flow.omar"}
+        download="ReviewFlow.omar">{t("Download program", "下载完整程序")} ↓</a
+      >
+      <a class="below-link" href={repo + "lang/spec.md"}
+        >{t("Language spec", "语言规范")} ↗</a
+      >
+    </div>
+  </div>
+</section>
+<section
+  class="below-section feature"
+  id="verification"
+  aria-labelledby="checks-title"
+>
+  <div class="container feature-layout">
+    <div class="below-heading">
+      <p class="below-eyebrow">{t("Workflow Checks", "工作流检查")}</p>
+      <h2 id="checks-title">
+        {t("See What Your Workflow Guarantees", "了解工作流能保证哪些规则")}
+      </h2>
+      <p>
+        {
+          t(
+            "OMAR automatically checks your workflow before it runs. See which rules hold on every path, including who can publish results and when approval is required.",
+            "OMAR 在运行前自动检查工作流。你可以查看哪些规则在每一条执行路径上都成立，例如谁能发布结果、何时必须经过审批。",
+          )
+        }
+      </p>
+      <p class="scope">
+        {
+          t(
+            "These checks cover how agents work together. You still judge the quality of their work.",
+            "检查关注智能体的协作方式，成果质量仍需由你判断。",
+          )
+        }
+      </p>
+    </div>
+    <div class="proof-panel">
+      <div class="editor-head">
+        <span class="panel-name">
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="M12 22c5-2.6 8-5.6 8-11V5l-8-3-8 3v6c0 5.4 3 8.4 8 11Z"
+            ></path>
+            <path d="m8.5 12 2.5 2.5 4.5-5"></path>
+          </svg>
+          ReviewFlow
+        </span>
+        <div
+          class="choices"
+          role="group"
+          aria-label={t("Timeline examples", "时间线示例")}
+        >
+          <button aria-pressed="true">{t("Completed Run", "完整运行")}</button>
+          <button aria-pressed="false">{t("Stopped Early", "提前中止")}</button>
+        </div>
+      </div>
+      <div class="scenario">
+        <ol
+          class="timeline"
+          aria-label={t("Workflow timeline", "工作流时间线")}
+        >
+          {
+            [
+              t("Draft", "草稿"),
+              t("Review", "审查"),
+              t("Final Answer", "最终答案"),
+            ].map((name) => (
+              <li>
+                <span aria-hidden="true">✓</span>
+                {name}
+              </li>
+            ))
+          }
+        </ol>
+        <div class="outcome" aria-live="polite">
+          <p>
+            {
+              t(
+                "The planner received feedback and sent the final answer.",
+                "规划智能体收到审查意见后发出了最终答案。",
+              )
+            }
+          </p>
+          <p aria-hidden="true">
+            {
+              t(
+                "The run stopped before review, so no final answer was sent.",
+                "运行在审查前中止，草稿无法作为最终答案发出。",
+              )
+            }
+          </p>
+        </div>
+      </div>
+      <div class="proof-results">
+        <h3>{t("Rules Across All Runs", "所有运行路径的规则检查")}</h3>
+        <ul>
+          {
+            checks.map(({ rule, verified }) => (
+              <li>
+                <span>{rule}</span>
+                <span class:list={["verdict", { unproved: !verified }]}>
+                  {verified ? t("Verified", "已验证") : t("Unproven", "未证明")}
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+    <div class="resource-links">
+      <a
+        class="below-link"
+        href={repo + "web/tests/fixtures/review-flow-properties.json"}
+        >{t("View check results", "查看检查结果")} ↗</a
+      >
+      <a class="below-link" href={repo + "lang/spec.md#L1061-L1087"}
+        >{t("How checks work", "了解检查原理")} ↗</a
+      >
+    </div>
+  </div>
+</section>
+<script>
+  const lines = document.querySelectorAll<HTMLButtonElement>("[data-task]");
+  const nodes = document.querySelectorAll<HTMLButtonElement>("[data-node]");
+  const notes = document.querySelectorAll<HTMLElement>("[data-explanation]");
+  const ports = document.querySelectorAll<HTMLElement>(
+    ".flow-graph .connector",
+  );
+  function select(index: number) {
+    ports.forEach((port, i) => {
+      if (i === index) port.dataset.flow = "in";
+      else if (i === index + 1) port.dataset.flow = "out";
+      else delete port.dataset.flow;
+    });
+    lines.forEach((line, i) => {
+      line.setAttribute("aria-pressed", String(index === i));
+      nodes[i].setAttribute("aria-pressed", String(index === i));
+      notes[i].setAttribute("aria-hidden", String(index !== i));
+    });
+  }
+  [lines, nodes].forEach((group) =>
+    group.forEach((button, i) => {
+      button.addEventListener("click", () => select(i));
+      button.addEventListener("focus", () => select(i));
+      button.addEventListener("keydown", (e) => {
+        const back = e.key === "ArrowUp" || e.key === "ArrowLeft";
+        if (!back && e.key !== "ArrowDown" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        group[(i + (back ? -1 : 1) + group.length) % group.length].focus();
+      });
+    }),
+  );
+  const choices =
+    document.querySelectorAll<HTMLButtonElement>(".choices button");
+  const outcomes = document.querySelectorAll<HTMLElement>(".outcome p");
+  const timeline = document.querySelector(".timeline")!;
+  choices.forEach((choice, index) =>
+    choice.addEventListener("click", () => {
+      choices.forEach((button, i) => {
+        button.setAttribute("aria-pressed", String(index === i));
+        outcomes[i].setAttribute("aria-hidden", String(index !== i));
+      });
+      timeline.classList.toggle("stopped", index === 1);
+      timeline
+        .querySelectorAll("li:not(:first-child) span")
+        .forEach((dot) => (dot.textContent = index ? "–" : "✓"));
+    }),
+  );
+</script>

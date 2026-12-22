@@ -1,0 +1,116 @@
+---
+import MachineTopology from "./MachineTopology.astro";
+interface Props {
+  t: (en: string, cn: string) => string;
+  lang: "en" | "zh";
+}
+const { t, lang } = Astro.props;
+const steps = [
+  [
+    t("Dispatch", "分发"),
+    t("Assign the Work", "分配任务"),
+    t(
+      "The coordinator breaks a request into tasks. Your workflow determines which agent receives each one.",
+      "协调智能体把请求拆分为任务。工作流决定每项任务交给哪个智能体。",
+    ),
+  ],
+  [
+    t("Parallel Work", "并行"),
+    t("Run Independent Tasks in Parallel", "并行执行独立任务"),
+    t(
+      "Agents can work at the same time when neither needs the other’s results. The workflow waits only where one task depends on another.",
+      "如果两个智能体不需要等待对方的结果，就可以同时工作。只有存在依赖关系的步骤才需要等待。",
+    ),
+  ],
+  [
+    t("Contracts", "契约"),
+    t("Wait for Required Results", "等待所需结果"),
+    t(
+      "You choose what each task must deliver. OMAR starts the next step once all its required inputs arrive.",
+      "你指定每项任务必须交付的结果。OMAR 收齐下一步所需的全部输入后，才会启动该步骤。",
+    ),
+  ],
+  [
+    t("Logical Time", "逻辑时间"),
+    t("Schedule the Next Round", "安排下一轮工作"),
+    t(
+      "When a reviewer requests changes, OMAR schedules the next round on the workflow’s timeline. The actual wait can vary.",
+      "审查智能体要求修改时，OMAR 会按照工作流的时间线安排下一轮工作。实际等待时间可能不同。",
+    ),
+  ],
+  [
+    t("Release", "发布"),
+    t("Require Approval Before Release", "只有通过审查才能发布"),
+    t(
+      "Make approval a required step. OMAR holds the release until the reviewer approves the work.",
+      "将审批设为必要步骤后，OMAR 会等待审查通过，再启动发布。",
+    ),
+  ],
+];
+---
+
+<section id="coordination" aria-labelledby="coord-title">
+  <div class="guide-stage">
+    <div class="guide-heading container">
+      <div>
+        <p class="below-eyebrow">
+          {t("Predictable Execution", "可预测的执行顺序")}
+        </p>
+        <h2 id="coord-title">
+          {t("How OMAR Coordinates Agents", "OMAR 如何协调智能体")}
+        </h2>
+      </div>
+      <button data-expand class="below-link" aria-haspopup="dialog"
+        >{t("Full diagram", "完整流程图")} ↗</button
+      >
+      <a class="below-link" href="#demo">{t("Watch the demo", "观看演示")} ↓</a>
+    </div>
+    <div class="guide-slot">
+      <MachineTopology framed guided lang={lang} />
+    </div>
+    <div class="guide-caption container">
+      <div
+        class="stage-buttons"
+        role="group"
+        aria-label={t("Workflow steps", "工作流步骤")}
+      >
+        {
+          steps.map(([name], i) => (
+            <button aria-current={i === 0 ? "step" : undefined} data-step={i}>
+              <>
+                <i aria-hidden="true" />
+                <span>0{i + 1}</span>
+              </>
+              {name}
+            </button>
+          ))
+        }
+      </div>
+      {
+        steps.map(([, title, detail], i) => (
+          <div class="step-copy" hidden={i !== 0}>
+            <>
+              <h3>{title}</h3>
+              <p>{detail}</p>
+            </>
+          </div>
+        ))
+      }
+      <details class="guide-text">
+        <summary>{t("Read all five steps", "阅读全部五个步骤")}</summary>
+        <ol>
+          {
+            steps.map(([, title, detail]) => (
+              <li>
+                <strong>{title}</strong> {detail}
+              </li>
+            ))
+          }
+        </ol>
+      </details>
+    </div>
+  </div>
+</section>
+<script>
+  import "../lib/coordination-guide";
+</script>

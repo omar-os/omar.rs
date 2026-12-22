@@ -2,10 +2,39 @@
 interface Props {
   lang?: "en" | "zh";
   framed?: boolean;
+  guided?: boolean;
+  expanded?: boolean;
 }
-const { lang = "en", framed = false } = Astro.props;
+const {
+  lang = "en",
+  framed = false,
+  guided = false,
+  expanded = false,
+} = Astro.props;
+const gridId = guided
+  ? "tour-grid"
+  : expanded
+    ? "expanded-grid"
+    : "topology-grid";
 const zh = lang === "zh";
 const text = (en: string, cn: string) => (zh ? cn : en);
+const names: Record<string, string> = {
+  coordinator: "协调",
+  research: "调研",
+  builder: "开发",
+  release: "发布",
+  tasks: "任务",
+  task: "任务",
+  request: "请求",
+  feedback: "反馈",
+  evidence: "依据",
+  patch: "补丁",
+  retry: "重试",
+  result: "结果",
+  ready: "就绪",
+  approved: "通过",
+};
+const label = (name: string) => (zh ? (names[name] ?? name) : name);
 const teams = [
   {
     x: 45,
@@ -31,8 +60,8 @@ const teams = [
     w: 340,
     h: 180,
     name: "builder",
-    icon: "cursor",
-    backend: "Cursor",
+    icon: "grok",
+    backend: "Grok Build",
   },
   {
     x: 895,
@@ -79,7 +108,7 @@ const reactions = [
     w: 150,
     order: 1,
     label: text("implement", "实现"),
-    backend: "Cursor",
+    backend: "Grok Build",
   },
   {
     id: "gather",
@@ -384,28 +413,25 @@ const actions = [
     "OMAR 拓扑演示：定时器触发规划，两个团队并行工作，汇聚结果进行审查，反馈触发修订，最后发布结果。",
   )}
   role="img"
+  data-seek={guided ? "3000" : expanded ? "9300" : undefined}
   data-idle={text("idle", "空闲")}
   data-running={text("running", "运行中")}
-  data-completed={text("completed", "已完成")}
+  data-completed={text("done", "已完成")}
 >
   <svg
     viewBox={framed ? "-7 100 1299 490" : "0 90 1285 510"}
     aria-hidden="true"
   >
     <defs
-      ><pattern
-        id="topology-grid"
-        width="24"
-        height="24"
-        patternUnits="userSpaceOnUse"
+      ><pattern id={gridId} width="24" height="24" patternUnits="userSpaceOnUse"
         ><circle cx="1" cy="1" r=".7" fill="var(--accent)" opacity=".2"
         ></circle></pattern
       ></defs
     >
-    <rect width="1285" height="640" fill="url(#topology-grid)"></rect>
+    <rect width="1285" height="640" fill={`url(#${gridId})`}></rect>
     {
       teams.map((team) => (
-        <g class="team">
+        <g class="team" data-team={team.name}>
           <rect
             x={team.x}
             y={team.y}
@@ -415,7 +441,7 @@ const actions = [
             class="team-body"
           />
           <text x={team.x + 15} y={team.y + 28} class="team-name">
-            {team.name}
+            {label(team.name)}
           </text>
           <g transform={`translate(${team.x + team.w - 27} ${team.y + 23})`}>
             <circle r="15" class="backend-circle" />
@@ -434,7 +460,7 @@ const actions = [
     }
     {
       connections.map((edge) => (
-        <g data-from={edge.from} data-to={edge.to}>
+        <g data-edge={edge.id} data-from={edge.from} data-to={edge.to}>
           <path class:list={["connection", edge.kind]} d={edge.d} />
           <path
             class="message"
@@ -446,7 +472,7 @@ const actions = [
       ))
     }
     <text x="660" y="572" text-anchor="middle" class="delay-label"
-      >after 250 ms</text
+      >{text("after 250 ms", "250 毫秒后")}</text
     >
     <text x="410" y="308" text-anchor="middle" class="route-label"
       >{text("scatter", "分发")}</text
@@ -460,10 +486,10 @@ const actions = [
       ><path d="M0 0H6" class="timer-hand short"></path><circle
         r="2"
         class="timer-pin"></circle>
-      <text x="26" y="-9" class="shape-label">tick</text><text
+      <text x="26" y="-9" class="shape-label">{text("tick", "触发")}</text><text
         x="26"
         y="4"
-        class="timer-meta">every 24 s</text
+        class="timer-meta">{text("every 24 s", "每 24 秒")}</text
       >
     </g>
     {
@@ -471,12 +497,12 @@ const actions = [
         <g
           class="action"
           transform={`translate(${action.x} ${action.y})`}
-          data-action
+          data-action={action.name}
           data-windows={JSON.stringify(action.windows)}
         >
           <polygon points="0,-11 11,0 0,11 -11,0" />
           <text y="26" text-anchor="middle" class="shape-label">
-            {action.name}
+            {label(action.name)}
           </text>
         </g>
       ))
@@ -486,7 +512,6 @@ const actions = [
         <g
           class="reaction"
           data-reaction={reaction.id}
-          data-state="idle"
           transform={`translate(${reaction.x} ${reaction.y})`}
         >
           <polygon
@@ -507,23 +532,32 @@ const actions = [
           <text class="reaction-name" x="46" y="23">
             {reaction.label}
           </text>
-          <text class="reaction-meta" x="42" y="37">
-            {reaction.backend} ·{" "}
-            <tspan data-status>{text("idle", "空闲")}</tspan>
+          <text
+            class="reaction-meta"
+            x="42"
+            y="37"
+            data-status
+            data-backend={reaction.backend}
+          >
+            {reaction.backend} · {text("idle", "空闲")}
           </text>
         </g>
       ))
     }
     {
       ports.map((port) => (
-        <g transform={`translate(${port.x} ${port.y})`} class="port">
+        <g
+          transform={`translate(${port.x} ${port.y})`}
+          class="port"
+          data-port={port.name}
+        >
           <polygon points="-5,-6.5 6.5,0 -5,6.5" />
           <text
             x={port.input ? 10 : -10}
             y="-11"
             text-anchor={port.input ? "start" : "end"}
           >
-            {port.name}
+            {label(port.name)}
           </text>
         </g>
       ))
@@ -601,12 +635,12 @@ const actions = [
   }
   .reaction-name {
     fill: #241b2c;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 650;
   }
   .reaction-meta {
-    fill: #6f6578;
-    font-size: 7.5px;
+    fill: #53475e;
+    font-size: 9px;
   }
   .reaction-body,
   .reaction-badge,
@@ -703,6 +737,7 @@ const actions = [
   } from "../lib/machine-demo";
   class MachineTopology extends HTMLElement {
     cleanup?: () => void;
+    clock = 0;
     connectedCallback() {
       const reactions = [
         ...this.querySelectorAll<SVGGElement>("[data-reaction]"),
@@ -715,13 +750,46 @@ const actions = [
       }));
       const timer = this.querySelector<SVGGElement>("[data-timer]");
       const hand = this.querySelector<SVGGElement>("[data-hand]");
+      const captions = Array.from(
+        this.closest(".hero-diagram")?.querySelectorAll<HTMLElement>(
+          "[data-hero-time]",
+        ) ?? [],
+      ).reverse();
+      let lastCaption: HTMLElement | undefined;
       const paint = (time: number, still = false) => {
+        this.clock = time;
+        if (captions.length) {
+          const active = captions.find(
+            (cue) => time >= Number(cue.dataset.heroTime),
+          );
+          if (active !== lastCaption) {
+            captions.forEach((cue) =>
+              cue.setAttribute("aria-hidden", String(cue !== active)),
+            );
+            lastCaption = active;
+          }
+        }
         reactions.forEach((reaction) => {
           const state = reactionState(reaction.dataset.reaction ?? "", time);
           if (reaction.dataset.state !== state) {
             reaction.dataset.state = state;
-            const status = reaction.querySelector("[data-status]");
-            if (status) status.textContent = this.dataset[state] ?? state;
+            const status =
+              reaction.querySelector<SVGTextElement>("[data-status]");
+            if (status) {
+              status.textContent = `${status.dataset.backend} · ${this.dataset[state] ?? state}`;
+              status.setAttribute(
+                "textLength",
+                String(
+                  Math.min(
+                    86,
+                    (status.textContent.length +
+                      (this.dataset.idle === "空闲" ? 3 : 0)) *
+                      5.45,
+                  ),
+                ),
+              );
+              status.setAttribute("lengthAdjust", "spacingAndGlyphs");
+            }
           }
         });
         tracks.forEach(({ element, windows }) => {
@@ -753,7 +821,12 @@ const actions = [
       const sync = () => {
         cancelAnimationFrame(frame);
         previous = 0;
-        if (motion.matches) paint(22000, true);
+        if (this.dataset.seek)
+          paint(
+            Number(this.dataset.seek),
+            motion.matches || !this.hasAttribute("data-scene"),
+          );
+        else if (motion.matches) paint(22000, true);
         else if (
           visible &&
           !document.hidden &&
