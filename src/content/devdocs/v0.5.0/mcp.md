@@ -1,0 +1,46 @@
+---
+title: "MCP interfaces"
+order: 4
+---
+
+## Server and launch context
+
+[src/mcp.rs](https://github.com/omar-os/omar/blob/72197b2c6ec27f4b6be2da93ccef23a138620663/src/mcp.rs) implements a JSON-RPC MCP server over standard input/output. It handles `initialize`, `tools/list`, and `tools/call`; tool definitions beside the dispatch code specify argument schemas.
+
+[McpLaunchContext](https://github.com/omar-os/omar/blob/72197b2c6ec27f4b6be2da93ccef23a138620663/src/manager/mod.rs) carries the runtime directory, OMAR agent ID, agent identity, launch defaults, and optional topology or HTTP callback context. The manager builds backend launch commands and materializes embedded assistant/worker prompts from [prompts](https://github.com/omar-os/omar/tree/72197b2c6ec27f4b6be2da93ccef23a138620663/prompts).
+
+The exposed tools depend on this context. The call dispatcher enforces scope as well as filtering the advertised list.
+
+## Assistant and worker coordination
+
+General tools cover agent spawning and inspection, task coordination, projects, messages, scheduled events, and computer access. Only the OMAR agent gets memory tools. When HTTP callback context is present, the server also exposes:
+
+- `omar_reply(text, progress?, question?, files?)` sends operator-visible text. `progress: true` keeps the turn open. `question: true` ends the turn and marks it as awaiting operator input. The server ignores `question` on progress replies. `files` accepts an array of absolute paths to regular files up to 50 MiB each. If any file fails to copy, the [reply handler](https://github.com/omar-os/omar/blob/72197b2c6ec27f4b6be2da93ccef23a138620663/src/serve.rs) rejects the whole reply.
+- `omar_propose_design`: submit source, companion files, inputs, and optional properties for review. This does not start a run.
+- `omar_check_properties`: check Lean properties without submitting a proposal.
+- `omar_discord_read_history(channel_id, parent?, before?, limit?)` fetches Discord messages on demand. `parent: true` selects a thread's parent. The limit defaults to 30 and accepts 1–50. Each page is oldest first and supplies `next_before` when an older page can be requested. [Discord history reader](https://github.com/omar-os/omar/blob/72197b2c6ec27f4b6be2da93ccef23a138620663/src/messaging/discord/history.rs)
+
+The gateway includes channel, parent channel, and message IDs in Discord server conversation prompts. The history reader checks that the supplied channel belongs to the configured guild and uses the bot's Discord credentials to fetch messages. The MCP tool description limits its use to operator requests for earlier messages. [Gateway](https://github.com/omar-os/omar/blob/72197b2c6ec27f4b6be2da93ccef23a138620663/src/messaging/mod.rs), [MCP dispatch and schema](https://github.com/omar-os/omar/blob/72197b2c6ec27f4b6be2da93ccef23a138620663/src/mcp.rs)
+
+`list_agents`, `get_agent`, and `get_agent_summary` report `health: "blocked_on_prompt"` with a terminal excerpt in `prompt` when a worker needs operator input. `get_agent` also returns the session’s `backend` and `backend_version` when known. See [prompt detection](backends-and-tests.md#terminal-prompts).
+
+Use the definitions in `mcp.rs` for exact signatures and result formats. The hold-mode server restricts its tool set and supports waiting for worker results through `wait_s`.
+
+## Workflow invocation protocol
+
+A topology-scoped agent receives only these tools (the server can also expose bare names):
+
+```text
+omar_pending()
+omar_set_port(task_id, port, value)
+omar_set_state(task_id, name, value)
+omar_complete(task_id, effects?, keep?)
+```
+
+`task_id` is an integer identifying a runtime invocation. `omar_pending` recovers outstanding tasks addressed to that agent. Port writes must belong to the invocation's allowed effects; state writes target its team's state. Repeated writes replace earlier buffered values.
+
+The optional `effects` object maps port names to values and buffers each write using the same checks as `omar_set_port`. A refused write stops the call before completion. Earlier accepted writes stay buffered.
+
+Completion validates the final effect snapshot. Each shared context supplied to the task must be updated or explicitly listed in `keep`. If the task declares a check, writes are frozen while it runs. A passing check releases the buffered writes and the runtime barrier. If the check fails while the task is still active, the call returns its output tail and leaves the writes buffered for another completion attempt. Expired or failed invocations lose their buffered writes.
+
+The receiving invocation registry and ownership/type checks live in [src/topology.rs](https://github.com/omar-os/omar/blob/72197b2c6ec27f4b6be2da93ccef23a138620663/src/topology.rs). For workers with a `per` lifetime, the launch context supplies an attempt key. The runtime uses it to ensure that a worker can see and answer only invocations for its own conversation window.

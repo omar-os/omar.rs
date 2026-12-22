@@ -49,7 +49,7 @@ If `omar run` is refused because the vault is locked, the CLI can ask for the pa
 
 ## Build upgrades
 
-`omar upgrade [VERSION]` prepares a build before shutting down sessions. It verifies a release tarball by checksum and defaults to the latest release. The `dev` target builds `main` from source and installs it with `make install`. The command installs into the current executable's directory and refuses Homebrew installations. See [src/upgrade.rs](https://github.com/omar-os/omar/blob/main/src/upgrade.rs) and [install.sh](https://github.com/omar-os/omar/blob/main/install.sh).
+`omar upgrade [VERSION]` prepares a build before shutting down sessions. It verifies a release tarball by checksum and defaults to the latest release. For releases, it passes `--tarball`, `--version` and `--dir` to the installer. The `dev` target builds `main` from source and installs it with `make install`. The command installs into the current executable's directory and refuses Homebrew installations. See [src/upgrade.rs](https://github.com/omar-os/omar/blob/main/src/upgrade.rs) and [install.sh](https://github.com/omar-os/omar/blob/main/install.sh).
 
 The upgrade uses the daemon's `down` operation to pause workflows at tag boundaries. It restarts active sessions at their existing URLs with their saved chats and resumes the workflows it recorded as starting or running. If shutdown fails, it attempts to restart sessions that already stopped using the current build. See [state and recovery](state-and-recovery.md#resume-and-rollback).
 

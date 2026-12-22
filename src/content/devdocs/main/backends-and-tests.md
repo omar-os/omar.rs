@@ -13,40 +13,43 @@ order: 8
 
 Delivery follows the transport recorded at launch: managed runner sockets, hook spools, or backend-specific channels such as the Codex app server and opencode HTTP API. Readiness failures can return `NotReady` for retry before sending. The registry's delivery code reports channel failures without falling back to typing into the terminal composer.
 
-## Workflow drivers
+## Protocol drivers
 
-For Claude, Codex, OpenCode and Pi, workflow agents default to [the protocol runner](https://github.com/omar-os/omar/blob/main/src/backend_runner.rs). The [topology launcher](https://github.com/omar-os/omar/blob/main/src/topology.rs) waits for its Unix socket. The runner queues socket messages and pane input in a persistent inbox, runs one turn at a time and prints a transcript to tmux. `OMAR_TUI_WORKFLOW_AGENTS` can select a comma-separated list of backends for the terminal UI path.
+The OMAR agent, its workers and workflow agents use the [protocol runner](https://github.com/omar-os/omar/blob/main/src/backend/runner.rs) by default on the backends below. The runner queues Unix socket messages and pane input in a persistent inbox, runs one turn at a time and prints a transcript to tmux.
+
+For Claude, Codex, OpenCode and Pi, the [launch policy](https://github.com/omar-os/omar/blob/main/src/backend/mod.rs) selects the terminal UI for backends listed in `OMAR_TUI_AGENTS` (OMAR agent and workers) or `OMAR_TUI_WORKFLOW_AGENTS` (workflow agents).
 
 | Driver | Protocol | Turn ends on |
 | --- | --- | --- |
-| [Claude](https://github.com/omar-os/omar/blob/main/src/backend_runner/claude.rs) | `claude -p` with stream-json input and output | `result` |
-| [Codex](https://github.com/omar-os/omar/blob/main/src/backend_runner/codex.rs) | `codex app-server` over JSON-RPC on stdio | `turn/completed` |
-| [OpenCode](https://github.com/omar-os/omar/blob/main/src/backend_runner/opencode.rs) | `opencode serve` with HTTP `prompt_async` and an event stream | `session.idle` |
-| [Pi](https://github.com/omar-os/omar/blob/main/src/backend_runner/pi.rs) | `pi --mode rpc` with OMAR’s tool extension | `agent_settled` |
+| [Claude](https://github.com/omar-os/omar/blob/main/src/backend/claude/driver.rs) | `claude -p` with stream-json input and output | `result` |
+| [Codex](https://github.com/omar-os/omar/blob/main/src/backend/codex/driver.rs) | `codex app-server` over JSON-RPC on stdio | `turn/completed` |
+| [OpenCode](https://github.com/omar-os/omar/blob/main/src/backend/opencode/driver.rs) | `opencode serve` with HTTP `prompt_async` and an event stream | `session.idle` |
+| [Pi](https://github.com/omar-os/omar/blob/main/src/backend/pi/driver.rs) | `pi --mode rpc` with OMAR’s tool extension | `agent_settled` |
+| [Cursor and Antigravity](https://github.com/omar-os/omar/blob/main/src/backend/acp/mod.rs) | Agent Client Protocol over stdio | Response to `session/prompt` |
 
-The drivers share a [tool call formatter](https://github.com/omar-os/omar/blob/main/src/backend_runner/tool_line.rs). The pane shows a redacted input summary at the start of a call, then its outcome and duration. The [turn trace](https://github.com/omar-os/omar/blob/main/src/trace.rs) records the summary and `duration_ms`.
+Each [driver](https://github.com/omar-os/omar/blob/main/src/backend/driver.rs) maps protocol output to common [events](https://github.com/omar-os/omar/blob/main/src/backend/events.rs) such as messages, tool calls, diffs and approval requests. The runner appends sequenced records to a rotating JSONL log per agent. [Mission Control](http-and-browser.md#chat-agents-and-terminals) reads that log and sends controls through the runner’s inbox.
 
-Driver tests replay [protocol fixtures](https://github.com/omar-os/omar/tree/main/tests/fixtures/protocol). The driver uses these events to advance its inbox. The runtime releases task effects only after it accepts [`omar_complete`](mcp.md#workflow-invocation-protocol).
+Driver tests replay [protocol fixtures](https://github.com/omar-os/omar/tree/main/tests/fixtures/protocol). A turn ending lets the runner advance its inbox. The workflow runtime releases task effects only after it accepts [`omar_complete`](mcp.md#workflow-invocation-protocol).
 
-The topology launcher uses the backend's `model_flag` when an agent specifies a model, including launches for new conversation windows. OpenCode also writes the model into its launch config for prompts delivered over HTTP. Jev uses the invocation's model in its request, ahead of its environment default. [Topology launcher](https://github.com/omar-os/omar/blob/main/src/topology.rs), [OpenCode adapter](https://github.com/omar-os/omar/blob/main/src/backend/opencode.rs), [Jev adapter](https://github.com/omar-os/omar/blob/main/src/backend/jev.rs)
+The topology launcher uses the backend's `model_flag` when an agent specifies a model, including launches for new conversation windows. OpenCode also writes the model into its launch config for prompts delivered over HTTP. Jev uses the invocation's model in its request, ahead of its environment default. [Topology launcher](https://github.com/omar-os/omar/blob/main/src/topology.rs), [OpenCode adapter](https://github.com/omar-os/omar/blob/main/src/backend/opencode/mod.rs), [Jev adapter](https://github.com/omar-os/omar/blob/main/src/backend/jev.rs)
 
 [src/backend/connect.rs](https://github.com/omar-os/omar/blob/main/src/backend/connect.rs) and [src/backend/connection.rs](https://github.com/omar-os/omar/blob/main/src/backend/connection.rs) manage backend connection/setup state. The deterministic [stub backend](https://github.com/omar-os/omar/blob/main/src/backend/stub.rs) supports tests without a live model.
 
 The backend's `fresh_conversation` capability enables workflow agent lifetimes. The runtime checks the ID reported by the backend against the chosen ID or the run's prior IDs, depending on who assigned it. Backends can supply an additional freshness check. The registry test keeps the Lean compiler's capability list in sync. See [the backend trait and registry](https://github.com/omar-os/omar/blob/main/src/backend/mod.rs).
 
-For topology agents, the Claude adapter adds a `PostToolUse` hook when the launch command supplies no `--settings` and OMAR can resolve its executable. The `claude-hook task-complete` handler ends the turn after an accepted `omar_complete`. A refused completion leaves the turn open for correction. [Claude launch settings](https://github.com/omar-os/omar/blob/main/src/backend/claude.rs), [CLI hook handler](https://github.com/omar-os/omar/blob/main/src/omar.rs)
+For topology agents, the Claude adapter adds a `PostToolUse` hook when the launch command supplies no `--settings` and OMAR can resolve its executable. The `claude-hook task-complete` handler ends the turn after an accepted `omar_complete`. A refused completion leaves the turn open for correction. [Claude launch settings](https://github.com/omar-os/omar/blob/main/src/backend/claude/mod.rs), [CLI hook handler](https://github.com/omar-os/omar/blob/main/src/omar.rs)
 
-When a team declares `setup`, the topology launcher trusts the instance workspace and enables project hooks for its Codex agents. [Topology launcher](https://github.com/omar-os/omar/blob/main/src/topology.rs), [Codex adapter](https://github.com/omar-os/omar/blob/main/src/backend/codex.rs)
+When a team declares `setup`, the topology launcher trusts the instance workspace and enables project hooks for its Codex agents. [Topology launcher](https://github.com/omar-os/omar/blob/main/src/topology.rs), [Codex adapter](https://github.com/omar-os/omar/blob/main/src/backend/codex/mod.rs)
 
 ## Terminal prompts
 
-[PromptWatch](https://github.com/omar-os/omar/blob/main/src/tmux/prompt.rs) can flag an unconfirmed launch when the screen stays still and OMAR recognizes no startup dialog it can answer. After launch, only Claude sessions with [OMAR’s hooks](https://github.com/omar-os/omar/blob/main/src/backend/claude.rs) report waits. A `Notification` hook signals a permission prompt or MCP question. Caller-supplied `--settings` prevent hook injection.
+[PromptWatch](https://github.com/omar-os/omar/blob/main/src/tmux/prompt.rs) can flag an unconfirmed launch when the screen stays still and OMAR recognizes no startup dialog it can answer. The protocol runner marks a session blocked while an approval is pending. On the terminal UI path, Claude sessions with [OMAR’s hooks](https://github.com/omar-os/omar/blob/main/src/backend/claude/mod.rs) report waits. A `Notification` hook signals a permission prompt or MCP question. Caller-supplied `--settings` prevent hook injection.
 
 The watcher stores a screen excerpt on the tmux session. The [scheduler](https://github.com/omar-os/omar/blob/main/src/scheduler/mod.rs) notifies the OMAR agent about blocked workers. Later hooks, detaching after viewing the terminal, or dismissing the notice can clear the mark.
 
 ## Backend API keys
 
-The Backends page, `omar connect`, and `omar secret set backends/<name>` share the key save path for Claude, Codex, and Cursor. A backend test prompt can accept the key or reject the save. If the check cannot reach a verdict, the key is saved as untested. Host workflow launches inject a stored key through the same variable the check uses. Codex configures both the app server and remote TUI to use `CODEX_API_KEY` when present in the workflow launch environment. [Key storage](https://github.com/omar-os/omar/blob/main/src/grants.rs), [Key checks](https://github.com/omar-os/omar/blob/main/src/backend/connection.rs), [Codex adapter](https://github.com/omar-os/omar/blob/main/src/backend/codex.rs)
+The Backends page, `omar connect`, and `omar secret set backends/<name>` share the key save path for Claude, Codex, and Cursor. A backend test prompt can accept the key or reject the save. If the check cannot reach a verdict, the key is saved as untested. Host workflow launches inject a stored key through the same variable the check uses. Codex configures both the app server and remote TUI to use `CODEX_API_KEY` when present in the workflow launch environment. [Key storage](https://github.com/omar-os/omar/blob/main/src/grants.rs), [Key checks](https://github.com/omar-os/omar/blob/main/src/backend/connection.rs), [Codex adapter](https://github.com/omar-os/omar/blob/main/src/backend/codex/mod.rs)
 
 ## CLI compatibility
 
@@ -102,4 +105,4 @@ cargo test -- --test-threads=1
 
 From `lang/`, `lake build` builds the compiler/library and `lake test` runs the compiler tests. Browser scripts are in [web/package.json](https://github.com/omar-os/omar/blob/main/web/package.json), including `build:spa`, `test`, and `test:e2e`.
 
-[CI Success](https://github.com/omar-os/omar/blob/main/.github/workflows/ci.yml) runs for pull requests, merge groups and pushes to `main`. It requires the Ubuntu build and install-script checks on Ubuntu x64, Ubuntu arm64, and Intel macOS. The optional macOS arm64 build and install-script checks run in a [separate workflow](https://github.com/omar-os/omar/blob/main/.github/workflows/macos.yml) so runner cancellations can’t fail the main CI run.
+[CI Success](https://github.com/omar-os/omar/blob/main/.github/workflows/ci.yml) runs for pull requests, merge groups and pushes to `main`. It requires the Ubuntu build and install-script checks on Ubuntu x64 and arm64. The build checks [installer terminal behavior](https://github.com/omar-os/omar/blob/main/tests/ci/installer_ui.py) and exercises both release and source installs.
