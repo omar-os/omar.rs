@@ -21,7 +21,7 @@ The session-facing commands are implemented in [src/sessions.rs](https://github.
 | `down`                         | Pause workflows and stop the runtime                            |
 | `rm`                           | Remove a runtime and its state                                  |
 
-`omar up` starts the daemon in the background by default. For new sessions, `--fg` replaces the CLI process with the daemon. A restart reuses the saved Mission Control address unless `--url` replaces it. See [listener and authentication boundaries](http-and-browser.md#listener-and-authentication-boundaries).
+`omar up` starts the daemon in the background by default. For new sessions, `--fg` replaces the CLI process with the daemon. A restart keeps the Mission Control URL and optional Unix socket unless `--url` or `--http-socket` replaces the corresponding setting. See [listener and authentication boundaries](http-and-browser.md#listener-and-authentication-boundaries).
 
 The session client sends `omar stop <deployment>` as the `stop` control operation. With `--hard`, it sends `hard_stop` to interrupt the current tag. [CLI dispatch](https://github.com/omar-os/omar/blob/main/src/sessions.rs)
 
@@ -37,9 +37,11 @@ The session registry lives under `OMAR_HOME` (default `~/.omar`). `Session` reco
 
 The hidden `session-daemon` command reads its private `launch.json`, loads configuration, recovers OMAR agent lifecycle state, starts `Serve`, and owns one scheduled-event delivery loop. The loop remains available without a dashboard client.
 
-[Daemon startup](https://github.com/omar-os/omar/blob/main/src/sessions.rs) clears the launcher’s `NO_COLOR` so agents can render colors in tmux. It binds HTTP and any configured view and HTTPS listeners before starting the OMAR agent. If the background daemon exits during startup, the CLI reads `logs/runtime.log` and prints the last `Error:` block from this attempt, if present.
+[Daemon startup](https://github.com/omar-os/omar/blob/main/src/sessions.rs) clears the launcher’s `NO_COLOR` so agents can render colors in tmux. It binds HTTP and any configured view, HTTPS and Unix HTTP listeners before starting the OMAR agent. If the background daemon exits during startup, the CLI reads `logs/runtime.log` and prints the last `Error:` block from this attempt, if present.
 
 The Unix control socket accepts JSON requests with `protocol`, `id`, `incarnation`, and `operation`. The daemon checks the peer UID and all three identity fields before executing the operation. Responses identify the session and contain either `result` or `error`. A restarted session receives a new incarnation, preventing a stale client from addressing it as the old process.
+
+[Managed policy](https://github.com/omar-os/omar/blob/main/src/managed.rs) comes from `/etc/omar/managed.toml` or the path in `OMAR_MANAGED_CONFIG`. With `require_password = true`, startup requires an existing vault and rejects the unauthenticated view listener. Setting `self_upgrade = false` blocks both CLI and browser upgrades. The browser reads the optional `notice` from `GET /auth/notice` before sign-in.
 
 ## Vault ownership
 
