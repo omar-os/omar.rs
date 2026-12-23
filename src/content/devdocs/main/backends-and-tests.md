@@ -17,6 +17,10 @@ Delivery follows the transport recorded at launch: managed runner sockets, hook 
 
 The OMAR agent, its workers and workflow agents use the [protocol runner](https://github.com/omar-os/omar/blob/main/src/backend/runner.rs) by default on the backends below. The runner queues Unix socket messages and pane input in a persistent inbox, runs one turn at a time and prints a transcript to tmux.
 
+When the assistant resumes, [chat history](https://github.com/omar-os/omar/blob/main/src/chat_history.rs) keeps the workspace, latest design and all later messages even if they exceed the 200,000-byte context budget. Earlier messages fill the remaining space, newest first, with older designs replaced by notes. The full transcript stays on the server.
+
+The [socket client](https://github.com/omar-os/omar/blob/main/src/backend/managed.rs) rejects requests over 1 MiB before connecting and reports the size of the JSON line, including its newline.
+
 For Claude, Codex, OpenCode and Pi, the [launch policy](https://github.com/omar-os/omar/blob/main/src/backend/mod.rs) selects the terminal UI for backends listed in `OMAR_TUI_AGENTS` (OMAR agent and workers) or `OMAR_TUI_WORKFLOW_AGENTS` (workflow agents).
 
 | Driver | Protocol | Turn ends on |

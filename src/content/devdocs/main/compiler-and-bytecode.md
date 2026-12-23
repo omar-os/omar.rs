@@ -38,7 +38,7 @@ A team can grant a variable to its agents with `env NAME(agent) = vault("id")` o
 
 Instructions describe declarations and connections: instances, agents, ports, imported types, state, parameters, timers, and reactions. They also include plan/control operations.
 
-A task or reaction can write its team’s outputs and actions or a direct child’s input. In [the stub workflow](https://github.com/omar-os/omar/blob/main/tests/ci/contained_input_stub.omar), `task lead(request) -> first.brief` writes the child’s input at the tag when the task fires. That input needs no operator value. The compiler and VM reject connections from an action to an input or output.
+A task or reaction can write its team’s outputs and actions or a direct child’s input. In [the stub workflow](https://github.com/omar-os/omar/blob/main/tests/ci/contained_input_stub.omar), `task lead(request) -> first.brief` writes the child’s input at the tag when the task fires. That input needs no operator value. The compiler and VM reject connections with an action at either end. To schedule an action from a child’s output, a task or reaction must trigger on that output and write the action.
 
 The runtime validates declarations, identifiers, references, types, and topology before execution. Compiler output is not a substitute for runtime validation.
 
@@ -47,6 +47,12 @@ The runtime validates declarations, identifiers, references, types, and topology
 A task or native reaction can declare a deadline with `within(duration)` followed by a required Rust handler. Reaction instructions encode `within` in nanoseconds and store the Rust source in `deadline_handler`. The VM still accepts older bytecode with a deadline and no handler.
 
 A team's `setup {=bash … =}` is stored as `setup` on each of its `declare_instance` instructions. A task's `check {=bash … =}` is stored as `check` on its reaction instruction. Tasks can put the check on either side of the deadline clause. See [the language spec](https://github.com/omar-os/omar/blob/main/lang/spec.md).
+
+## Imported port types
+
+In [SchemaObject.omar](https://github.com/omar-os/omar/blob/main/tests/topology/src/SchemaObject.omar), `type Report from "./schemas/report.json"` gives a task and its downstream team the same JSON contract. The [compiler](https://github.com/omar-os/omar/blob/main/lang/Omar/Compiler.lean) keeps the `string in …` encoding for simple string enums. Other supported schemas become `json schema …` types in bytecode, including inside `list` and `option`.
+
+The [Rust validator](https://github.com/omar-os/omar/blob/main/src/schema.rs) checks objects, arrays and primitive values against a subset of JSON Schema. References must resolve within the schema’s own `#/$defs/`. Agents write JSON values directly. Native Rust reaction bodies cannot use these schema ports. See the [import tests](https://github.com/omar-os/omar/blob/main/tests/ci/schema_imports.py).
 
 ## Models and proofs
 
