@@ -52,7 +52,9 @@ A team's `setup {=bash … =}` is stored as `setup` on each of its `declare_inst
 
 In [SchemaObject.omar](https://github.com/omar-os/omar/blob/main/tests/topology/src/SchemaObject.omar), `type Report from "./schemas/report.json"` gives a task and its downstream team the same JSON contract. The [compiler](https://github.com/omar-os/omar/blob/main/lang/Omar/Compiler.lean) keeps the `string in …` encoding for simple string enums. Other supported schemas become `json schema …` types in bytecode, including inside `list` and `option`.
 
-The [Rust validator](https://github.com/omar-os/omar/blob/main/src/schema.rs) checks objects, arrays and primitive values against a subset of JSON Schema. References must resolve within the schema’s own `#/$defs/`. Agents write JSON values directly. Native Rust reaction bodies cannot use these schema ports. See the [import tests](https://github.com/omar-os/omar/blob/main/tests/ci/schema_imports.py).
+The [Rust validator](https://github.com/omar-os/omar/blob/main/src/schema.rs) checks objects, arrays and primitive values against a subset of JSON Schema. References must resolve within the schema’s own `#/$defs/`. For example, [the briefing schema](https://github.com/omar-os/omar/blob/main/tests/topology/src/schemas/briefing.json) constrains array size and the fields of each item. The runtime checks inputs and agent writes recursively, including array uniqueness, string lengths and patterns, numeric bounds and multiples, and object property counts. Invalid patterns fail admission.
+
+Native Rust bodies and deadline handlers cannot use rich schema ports. A reaction can read a simple string enum as a `String`. See the [import tests](https://github.com/omar-os/omar/blob/main/tests/ci/schema_imports.py).
 
 ## Models and proofs
 
