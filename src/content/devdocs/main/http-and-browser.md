@@ -3,38 +3,29 @@ title: "HTTP and browser"
 order: 3
 ---
 
-## Long-lived admission
-
-[src/serve.rs](https://github.com/omar-os/omar/blob/main/src/serve.rs) implements `Serve`: it accepts programs, compiles them, supervises runs on worker threads, and keeps run records. It outlives individual runs. Each run also has a diagram server, implemented in [src/diagram.rs](https://github.com/omar-os/omar/blob/main/src/diagram.rs).
-
-Blocking handlers in `serve.rs` dispatch requests from TCP listeners and the Unix socket relay.
+[src/serve.rs](https://github.com/omar-os/omar/blob/main/src/serve.rs) implements `Serve`: it accepts programs, compiles them, supervises runs on worker threads, and keeps run records. It outlives individual runs. Each run also has a diagram server, implemented in [src/diagram.rs](https://github.com/omar-os/omar/blob/main/src/diagram.rs). Blocking handlers in `serve.rs` dispatch requests from TCP listeners and the Unix socket relay.
 
 ## Route families
 
 | Route                                                 | Purpose                                            |
 | ----------------------------------------------------- | -------------------------------------------------- |
 | `GET /health`                                         | Runtime health and protocol information            |
-| `POST /v1/runs`                                       | Admit source and inputs as a run                   |
-| `GET /v1/runs`, `GET /v1/runs/{id}`                   | List runs or read a run record                     |
+| `POST /v1/runs`, `GET /v1/runs`, `GET /v1/runs/{id}` | Admit, list or inspect runs |
 | `POST /v1/runs/{id}/pause`, `/resume`, `/stop`, `/hard-stop` | Control execution. Hard stop interrupts the current tag. |
-| `GET /v1/runs/{id}/program`, `/snapshot`, `/timeline` | Inspect source and execution                       |
+| `GET /v1/runs/{id}/program`, `/snapshot`, `/timeline`, `/checkpoints` | Inspect source, execution and recovery points |
 | `GET /v1/traces`                                     | List current runs and older runs with recorded traces |
 | `GET /v1/runs/{id}/trace/{cursor}`                   | Page through recorded events from a byte offset, starting at `0` |
 | `GET /v1/runs/{id}/trace/invocations/{segment}/{task}` | Read invocation evidence                           |
-| `GET /v1/runs/{id}/checkpoints`                       | Inspect recovery points                            |
 | `POST /v1/runs/{id}/rollback`, `/mutate`              | Restore or change a run                            |
-| `/v1/chat`, `/v1/chats`                               | Messages and conversation lifecycle                |
+| `/v1/chat`, `/v1/chats` | Messages and conversation lifecycle |
 | `POST /v1/chat/attachments`, `GET /v1/chat/attachments/{name}` | Upload or retrieve an operator attachment |
-| `GET /v1/chat/files` | List files from all assistant replies in the chat |
-| `GET /v1/chat/files/{id}` | Read a file copied from an assistant reply |
+| `GET /v1/chat/files`, `GET /v1/chat/files/{id}` | List assistant reply files or read a copy |
 | `GET /v1/workspaces/{id}/raw?path=…` | Read a file from the current worktree or add `&snapshot=…` for a saved version |
 | `GET /v1/workflow`, `POST /v1/workflow`                | Read or update the chat's workflow state            |
 | `/v1/workspaces`                                      | Saved workflow drafts and properties               |
 | `POST /v1/programs/check`, `/v1/properties/check`     | Compile or check properties without starting a run |
 
-Run admission accepts `retry_seconds` and defaults to 300. Mission Control sends this field from the deploy dialog. See [the request struct](https://github.com/omar-os/omar/blob/main/src/serve.rs) and [the deploy dialog](https://github.com/omar-os/omar/blob/main/web/app/deploy-confirmation.tsx).
-
-Run diagram traffic is relayed through `/v1/runs/{id}/diagram`. Agent terminals use WebSocket routes under `/v1/agents/{name}/terminal`.
+Run admission accepts `retry_seconds` and defaults to 300. Mission Control sends this field from the deploy dialog. See [the request struct](https://github.com/omar-os/omar/blob/main/src/serve.rs) and [the deploy dialog](https://github.com/omar-os/omar/blob/main/web/app/deploy-confirmation.tsx). Run diagram traffic is relayed through `/v1/runs/{id}/diagram`. Agent terminals use WebSocket routes under `/v1/agents/{name}/terminal`.
 
 ## Chat agents and terminals
 
@@ -69,10 +60,14 @@ The optional unauthenticated view listener permits `GET /v1/workflow` for the sa
 
 ## Read-only admin API
 
-[Admin routes](https://github.com/omar-os/omar/blob/main/src/serve_admin.rs) return `api: 1` and always require a local token or signed-in session, even on a passwordless daemon. The view listener rejects all three.
+[Admin routes](https://github.com/omar-os/omar/blob/main/src/serve_admin.rs) return `api: 1` and always require a local token or signed-in session, even on a passwordless daemon. The view listener rejects every admin route.
 
 - `GET /v1/admin/status` reports the build, uptime, vault and policy status, running and paused workflows, and live agent count.
-- `GET /v1/admin/chats` lists metadata for active and archived chats. `GET /v1/admin/chats/{id}` includes messages. Both export routes accept only loopback HTTP and the Unix socket.
+- `GET /v1/admin/chats` lists active and archived chats. `GET /v1/admin/chats/{id}` includes messages. Both require loopback HTTP or the Unix socket.
+- `GET /v1/admin/usage` and Mission Control’s `GET /v1/usage` share a [ledger](backends-and-tests.md#usage-accounting) query. Token and cost totals default to `group_by=credential,conversation,run,day`. The query also accepts `backend` and `model`.
+- `GET /v1/admin/activity` derives [activity metrics](https://github.com/omar-os/omar/blob/main/src/activity.rs) from stored chats, runs, deployments, usage and credential choices. It returns aggregates such as proposal outcomes and median run time by `day` (default) or `week` via `group_by`. New messages carry `ChatMessage.at` in milliseconds.
+
+Usage and activity accept `since` as Unix seconds or `YYYY-MM-DD`.
 
 ## Build upgrades
 
@@ -82,12 +77,10 @@ The optional unauthenticated view listener permits `GET /v1/workflow` for the sa
 
 ## Secrets API
 
-| Route | Purpose |
-| --- | --- |
-| `GET /v1/secrets` | List vault status, entry names, display hints, change times, and references found in saved workflow source |
-| `POST /v1/secrets`, `/v1/secrets/remove` | Write or remove a workflow secret |
-| `POST /v1/secrets/password` | Set the first operator password and sign in |
-| `POST /v1/secrets/backend`, `/v1/secrets/backend/remove` | Write or remove a backend API key |
+- `GET /v1/secrets` lists vault status, entry names, display hints, change times, and references found in saved workflow source.
+- `POST /v1/secrets`, `/v1/secrets/remove` write or remove a workflow secret.
+- `POST /v1/secrets/password` sets the first operator password and signs the operator in.
+- `POST /v1/secrets/backend`, `/v1/secrets/backend/remove` write or remove a backend API key. See [credential selection](backends-and-tests.md#backend-credentials).
 
 Secret values are write-only. The browser uses the same routes under `/chats/{id}`, which reach the daemon's shared vault holder. [Route handlers](https://github.com/omar-os/omar/blob/main/src/vault/web.rs), [Browser client](https://github.com/omar-os/omar/blob/main/web/app/lib/secrets-client.ts), [Secrets page](https://github.com/omar-os/omar/blob/main/web/app/secrets-page.tsx)
 
@@ -113,11 +106,15 @@ Slack takes each token from its environment when present and otherwise reads it 
 
 [runtime-client.ts](https://github.com/omar-os/omar/blob/main/web/app/lib/runtime-client.ts) implements browser requests and terminal URLs. [protocol.ts](https://github.com/omar-os/omar/blob/main/web/app/lib/protocol.ts) contains protocol handling. [protocol-generated.ts](https://github.com/omar-os/omar/blob/main/web/app/lib/protocol-generated.ts) contains generated Rust wire types and runtime vocabularies. [src/protocol.rs](https://github.com/omar-os/omar/blob/main/src/protocol.rs) generates the TypeScript contract under Rust tests and checks that the committed output matches. Change the Rust wire definitions when changing shared types.
 
+[useT](https://github.com/omar-os/omar/blob/main/web/app/lib/i18n.ts) reads English or Simplified Chinese interface strings from [typed dictionaries](https://github.com/omar-os/omar/blob/main/web/app/lib/strings.ts). The browser stores the choice in `omar.language`. Messages, source and server errors retain their original text.
+
 Diagram snapshots expose the declared model and environment grants on `DiagramAgent`. Mission Control displays grant names and their literal values or vault entry names in the step inspector. [Diagram snapshot](https://github.com/omar-os/omar/blob/main/src/diagram.rs), [Step inspector](https://github.com/omar-os/omar/blob/main/web/app/step-inspector.tsx)
 
 ### Chat history and reconnects
 
-- [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) shows [cached summaries](https://github.com/omar-os/omar/blob/main/web/app/lib/chat-list-cache.ts) for up to 100 recently updated chats while refreshing the list. It can send to the selected chat’s URL while its transcript loads.
+[Chat history](https://github.com/omar-os/omar/blob/main/src/chat_history.rs) keeps one permanent chat flagged `main` per runtime. It cannot be renamed, archived or deleted. Its assistant has [cross-chat tools](mcp.md#assistant-and-worker-coordination). [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) opens it when the tab has no saved selection and the runtime’s selected chat is blank.
+
+- The [summary cache](https://github.com/omar-os/omar/blob/main/web/app/lib/chat-list-cache.ts) keeps up to 100 chats, main first and then newest first. The client can send while the selected transcript loads.
 - The [chat stream](https://github.com/omar-os/omar/blob/main/src/serve.rs) replays the full history by default. Mission Control opens `GET /v1/chat/events?tail=7&agent=1` for the newest seven messages and live updates. If the latest proposal predates that page, a separate `latest_proposal` event restores the design without adding an out-of-order message.
 - The client pages backward with `GET /v1/chat/messages?before=<sequence>&limit=50`. Pages arrive oldest first with `more` indicating earlier messages.
 - [Hidden tabs](https://github.com/omar-os/omar/blob/main/web/app/lib/while-visible.ts) close the chat event stream to free a connection. The [client](https://github.com/omar-os/omar/blob/main/web/app/lib/runtime-client.ts) retries dropped streams with backoff and sends `after=<sequence>` for the last displayed chat message. The server expands the replay to cover up to 200 missed messages. Larger gaps fall back to the newest page.
@@ -130,8 +127,8 @@ Diagram snapshots expose the declared model and environment grants on `DiagramAg
 - Escape in a waiting chat sends `POST /v1/chat/stop`. The [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) asks the backend to interrupt and ends the pending turn with an `interrupted: true` notice. If the interrupt fails or is unsupported, the assistant may still reply.
 - `GET /v1/chats` summaries derive `awaiting_input` from the saved transcript. It is true when the latest message, skipping progress and runtime notices, is an assistant reply with `question: true`. Mission Control shows “Input needed” for an idle chat with no run. [Chat history](https://github.com/omar-os/omar/blob/main/src/chat_history.rs), [sidebar status](https://github.com/omar-os/omar/blob/main/web/app/chat-history.tsx)
 - To discard a proposal, Mission Control posts its sequence as `discard_proposal` with the current `revision` to `/v1/workflow`. The server requires both to match the latest saved values, clears the draft, and stores the sequence as `discarded_proposal`. Mission Control uses it to skip discarded designs during transcript replay. The original messages stay in history. [Workspace state](https://github.com/omar-os/omar/blob/main/src/chat_history.rs), [draft client](https://github.com/omar-os/omar/blob/main/web/app/lib/workflow-state.ts), [transcript replay](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx)
-- `POST /v1/chat` saves and broadcasts the operator message before waiting for assistant startup or delivery. The [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) assigns delivery tickets in publication order, then releases the chat lock so later messages and replies can appear while delivery waits.
-- [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) marks a message as queued while the turn ahead of it is still running. The [quote editor](https://github.com/omar-os/omar/blob/main/web/app/composer-quotes.tsx) keeps pending quotes as chips. The [composer](https://github.com/omar-os/omar/blob/main/web/app/lib/composer.ts) sends each quote as a blockquote with its optional comment.
+- When a send requires launching an unavailable assistant CLI, `GET /v1/agent` names it in `missing` and `POST /v1/chat` returns `409` before saving. With `--no-ea`, the server keeps messages.
+- For accepted sends the [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) saves and broadcasts the message before delivery. It assigns delivery tickets in publication order and releases the chat lock while delivery waits. [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) marks messages queued behind a running turn.
 - The [browser client](https://github.com/omar-os/omar/blob/main/web/app/lib/runtime-client.ts) posts raw bytes for any file up to 10 MiB, with the extension in `X-Attachment-Extension`. The [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) saves the file in the chat’s state directory and returns its absolute path. The composer appends it to the message as `[Attached image: <path>]` or `[Attached file: <path>]`.
 - The [transcript](https://github.com/omar-os/omar/blob/main/web/app/chat-message.tsx) uses the generated filename to retrieve each attachment. It previews PNG, JPEG, GIF and WebP images identified by the server from their leading bytes. Other files appear as download links.
 

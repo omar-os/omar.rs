@@ -39,6 +39,8 @@ The hidden `session-daemon` command reads its private `launch.json`, loads confi
 
 [Daemon startup](https://github.com/omar-os/omar/blob/main/src/sessions.rs) clears the launcher’s `NO_COLOR` so agents can render colors in tmux. It binds HTTP and any configured view, HTTPS and Unix HTTP listeners before starting the OMAR agent. If the background daemon exits during startup, the CLI reads `logs/runtime.log` and prints the last `Error:` block from this attempt, if present.
 
+If the assistant CLI is missing, the daemon skips the launch and `omar up` prints a warning. Mission Control stays available. [Assistant startup](https://github.com/omar-os/omar/blob/main/src/serve.rs), [missing CLI integration test](https://github.com/omar-os/omar/blob/main/tests/missing_backend_test.rs)
+
 The Unix control socket accepts JSON requests with `protocol`, `id`, `incarnation`, and `operation`. The daemon checks the peer UID and all three identity fields before executing the operation. Responses identify the session and contain either `result` or `error`. A restarted session receives a new incarnation, preventing a stale client from addressing it as the old process.
 
 [Managed policy](https://github.com/omar-os/omar/blob/main/src/managed.rs) comes from `/etc/omar/managed.toml` or the path in `OMAR_MANAGED_CONFIG`. With `require_password = true`, startup requires an existing vault and rejects the unauthenticated view listener. Setting `self_upgrade = false` blocks both CLI and browser upgrades. The browser reads the optional `notice` from `GET /auth/notice` before sign-in.

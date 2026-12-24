@@ -51,9 +51,17 @@ When a team declares `setup`, the topology launcher trusts the instance workspac
 
 The watcher stores a screen excerpt on the tmux session. The [scheduler](https://github.com/omar-os/omar/blob/main/src/scheduler/mod.rs) notifies the OMAR agent about blocked workers. Later hooks, detaching after viewing the terminal, or dismissing the notice can clear the mark.
 
-## Backend API keys
+## Backend credentials
 
-The Backends page, `omar connect`, and `omar secret set backends/<name>` share the key save path for Claude, Codex, and Cursor. A backend test prompt can accept the key or reject the save. If the check cannot reach a verdict, the key is saved as untested. Host workflow launches inject a stored key through the same variable the check uses. Codex configures both the app server and remote TUI to use `CODEX_API_KEY` when present in the workflow launch environment. [Key storage](https://github.com/omar-os/omar/blob/main/src/grants.rs), [Key checks](https://github.com/omar-os/omar/blob/main/src/backend/connection.rs), [Codex adapter](https://github.com/omar-os/omar/blob/main/src/backend/codex/mod.rs)
+[Credential selection](https://github.com/omar-os/omar/blob/main/src/credential.rs) reads each backend’s choice from `[credentials]` in `OMAR_HOME/config.toml`. In `automatic` mode the first available source wins, in order of vault key (`own_key`), CLI sign-in (`subscription`), then administrator key (`provided`). [OMAR_PROVIDED_KEYS](https://github.com/omar-os/omar/blob/main/src/provided.rs) lists comma-separated environment variable names. Only nonempty values count.
+
+`GET /v1/agent/backends` includes `credentials` for each backend. `POST /v1/backends/{name}/credential` saves the `choice` for future launches. The [tmux client](https://github.com/omar-os/omar/blob/main/src/tmux/client.rs) sets or clears credential variables when starting a pane. [Route handlers](https://github.com/omar-os/omar/blob/main/src/serve.rs)
+
+The Backends page, `omar connect`, and `omar secret set backends/<name>` share the key save path for Claude, Codex, and Cursor. A backend test prompt can accept the key or reject the save. If the check cannot reach a verdict, the key is saved as untested. Codex configures both the app server and remote TUI to use `CODEX_API_KEY` when present in the workflow launch environment. [Key storage](https://github.com/omar-os/omar/blob/main/src/grants.rs), [Key checks](https://github.com/omar-os/omar/blob/main/src/backend/connection.rs), [Codex adapter](https://github.com/omar-os/omar/blob/main/src/backend/codex/mod.rs)
+
+## Usage accounting
+
+The [protocol runner](https://github.com/omar-os/omar/blob/main/src/backend/runner.rs) appends backend usage events to `OMAR_HOME/usage/YYYY-MM.jsonl`. The [ledger](https://github.com/omar-os/omar/blob/main/src/usage.rs) records tokens, a credential label, agent identity and any workflow run and instance. It separates reported costs from estimates based on bundled model prices. Turns without either remain unpriced. Compaction rolls past months into daily totals by attribution.
 
 ## CLI compatibility
 

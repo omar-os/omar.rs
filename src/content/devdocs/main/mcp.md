@@ -20,6 +20,8 @@ General tools cover agent spawning and inspection, task coordination, projects, 
 - `omar_check_properties`: check Lean properties without submitting a proposal.
 - `omar_discord_read_history(channel_id, parent?, before?, limit?)` fetches Discord messages on demand. `parent: true` selects a thread's parent. The limit defaults to 30 and accepts 1–50. Each page is oldest first and supplies `next_before` when an older page can be requested. [Discord history reader](https://github.com/omar-os/omar/blob/main/src/messaging/discord/history.rs)
 
+Only the main chat’s assistant gets `omar_list_chats()`, `omar_read_chat(id, limit?)` and `omar_start_chat(request, name?)`. The [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) checks the main chat’s token. These tools expose workflow status and recent messages and can deliver the first request to a new chat. They cannot send to, run or stop an existing chat.
+
 The gateway includes channel, parent channel, and message IDs in Discord server conversation prompts. The history reader checks that the supplied channel belongs to the configured guild and uses the bot's Discord credentials to fetch messages. The MCP tool description limits its use to operator requests for earlier messages. [Gateway](https://github.com/omar-os/omar/blob/main/src/messaging/mod.rs), [MCP dispatch and schema](https://github.com/omar-os/omar/blob/main/src/mcp.rs)
 
 `list_agents`, `get_agent`, and `get_agent_summary` report `health: "blocked_on_prompt"` with a terminal excerpt in `prompt` when a worker needs operator input. `get_agent` also returns the session’s `backend` and `backend_version` when known. See [prompt detection](backends-and-tests.md#terminal-prompts).
@@ -38,6 +40,10 @@ omar_complete(task_id, effects?, keep?)
 ```
 
 `task_id` is an integer identifying a runtime invocation. `omar_pending` recovers outstanding tasks addressed to that agent. Port writes must belong to the invocation's allowed effects; state writes target its team's state. Repeated writes replace earlier buffered values.
+
+The [runtime](https://github.com/omar-os/omar/blob/main/src/topology.rs) collects effect port schemas across the agent’s tasks. [MCP](https://github.com/omar-os/omar/blob/main/src/mcp.rs) advertises them under `omar_complete.effects` by qualified name and unambiguous short name. The current invocation still determines which writes are allowed and required. `omar_set_port` keeps a generic value schema.
+
+The [Pi bridge](https://github.com/omar-os/omar/blob/main/src/backend/pi/index.js) requests `strict: "prefer"` only for a nonempty set of effect schemas that all pass its [keyword and nullability checks](https://github.com/omar-os/omar/blob/main/src/backend/pi/omar-mcp.js). Otherwise Pi uses ordinary tool calls.
 
 The optional `effects` object maps port names to values and buffers each write using the same checks as `omar_set_port`. A refused write stops the call before completion. Earlier accepted writes stay buffered.
 
