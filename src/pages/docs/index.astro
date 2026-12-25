@@ -13,7 +13,8 @@ import DocsLayout from "../../layouts/DocsLayout.astro";
   <h2>Prerequisites</h2>
   <p>
     Install tmux 3.0+, Git, and at least one supported coding agent: Claude
-    Code, Codex CLI, Cursor CLI, OpenCode, Google Antigravity CLI, or Pi.
+    Code, Codex CLI, Grok Build via the Cursor CLI, OpenCode, Google
+    Antigravity CLI, or Pi.
   </p>
   <h2>Install</h2>
   <h3>One-liner (recommended)</h3>
@@ -78,21 +79,17 @@ make install</code></pre>
     <thead><tr><th>Command</th><th>Backend</th></tr></thead>
     <tbody>
       <tr
-        ><td><code>omar -a claude up -s claude</code></td><td
-          >Claude Code</td
+        ><td><code>omar -a claude up -s claude</code></td><td>Claude Code</td
+        ></tr
+      >
+      <tr><td><code>omar -a codex up -s codex</code></td><td>Codex CLI</td></tr>
+      <tr
+        ><td><code>omar -a cursor up -s cursor</code></td><td
+          >Grok Build via the Cursor CLI</td
         ></tr
       >
       <tr
-        ><td><code>omar -a codex up -s codex</code></td><td>Codex CLI</td
-        ></tr
-      >
-      <tr
-        ><td><code>omar -a cursor up -s cursor</code></td><td>Cursor CLI</td
-        ></tr
-      >
-      <tr
-        ><td><code>omar -a opencode up -s opencode</code></td><td
-          >OpenCode</td
+        ><td><code>omar -a opencode up -s opencode</code></td><td>OpenCode</td
         ></tr
       >
       <tr

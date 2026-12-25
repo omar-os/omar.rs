@@ -1,0 +1,441 @@
+---
+import MachineTopology from "./MachineTopology.astro";
+import CoordinationGuide from "./CoordinationGuide.astro";
+import MissionControlDemo from "./MissionControlDemo.astro";
+import ReviewFlow from "./ReviewFlow.astro";
+import GetStarted from "./GetStarted.astro";
+import "../styles/landing.css";
+interface Props {
+  lang: "en" | "zh";
+}
+const { lang } = Astro.props;
+const zh = lang === "zh";
+const t = (en: string, cn: string) => (zh ? cn : en);
+const base = import.meta.env.BASE_URL;
+const home = zh ? base + "zh/" : base;
+const start = t("Get Started", "快速开始");
+const description = t(
+  "Bring your coding agents into one workflow. OMAR schedules tasks, passes results between agents, and enforces the rules you set.",
+  "让不同的编程智能体在同一个工作流中协作。OMAR 按照你设定的规则安排任务，并在智能体之间传递结果。",
+);
+const agents = [
+  ["Claude Code", "landing/claude-code.png"],
+  ["Codex", "landing/codex.png"],
+  [
+    t("Grok Build (formerly Cursor)", "Grok Build（原 Cursor）"),
+    "logos/backends/grok.svg",
+  ],
+  ["OpenCode", "landing/opencode.png"],
+  ["Antigravity", "landing/antigravity.png"],
+  ["Pi", "landing/pi.png"],
+];
+const faq = [
+  [
+    t("Is OMAR a coding agent?", "OMAR 是编程智能体吗？"),
+    t(
+      "OMAR coordinates the agents you already use. You choose who does the work, what each agent receives and where its results go.",
+      "OMAR 负责协调你已经在使用的智能体。你可以指定谁来执行任务、每个智能体接收哪些输入，以及结果交给谁。",
+    ),
+  ],
+  [
+    t(
+      "What stays predictable when agents give different answers?",
+      "如果智能体的回答不同，工作流中哪些行为仍然可预测？",
+    ),
+    t(
+      "Your workflow defines which steps depend on each other. Given the same inputs and agent decisions, OMAR follows the same scheduling rules. Independent tasks can finish in either order. This is called system-level determinism.",
+      "工作流定义了各个步骤之间的依赖关系。只要输入和智能体的决策相同，OMAR 就会遵循相同的调度规则。互不依赖的任务可以按任意顺序完成。这就是系统级确定性。",
+    ),
+  ],
+  [
+    t("How does OMAR check workflow rules?", "OMAR 如何检查工作流规则？"),
+    t(
+      "OMAR builds a model of your workflow and checks whether a rule holds for every run the model allows. This is called formal verification. It can establish that a review must happen before a result is published. You still need to assess the quality of that review.",
+      "OMAR 为工作流建立模型，检查某条规则是否在模型允许的每一种运行路径上都成立。这叫形式化验证。例如，它可以证明结果发布前必须经过审查。审查本身的质量仍需由你判断。",
+    ),
+  ],
+  [
+    t("Can a person review a result?", "人可以参与审查吗？"),
+    t(
+      "Yes. Route an agent’s output to a human input step and make the next task depend on that response. The workflow can require a response, while your team decides who can give it.",
+      "可以。把智能体的输出交给人工审核，再将下一步设为收到回复后才能执行。工作流可以要求必须收到回复，具体由谁回复则由团队决定。",
+    ),
+  ],
+  [
+    t("Can I pause and resume a run?", "可以暂停并恢复运行吗？"),
+    t(
+      "Yes. OMAR saves checkpoints at logical time boundaries. Closing the browser leaves the session running. Resuming from a checkpoint won’t undo changes already made by external tools.",
+      "可以。OMAR 在逻辑时间边界保存检查点。关闭浏览器后，会话仍在后台运行。从检查点恢复不会撤销外部工具已经做出的更改。",
+    ),
+  ],
+  [
+    t("Which coding agents can I use?", "支持哪些编程智能体？"),
+    t(
+      "Mix Claude Code, Codex, OpenCode, Antigravity and Pi in one team. For Grok Build (formerly Cursor), OMAR’s `cursor` backend requires a compatible Cursor CLI. The standalone `grok` command can’t replace it.",
+      "同一个团队可以使用 Claude Code、Codex、OpenCode、Antigravity 和 Pi。Grok Build 原名 Cursor。OMAR 的 `cursor` 后端需要兼容的 Cursor CLI，不能直接使用独立的 `grok` 命令。",
+    ),
+  ],
+];
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#190f23" />
+    <meta name="description" content={description} />
+    <link rel="icon" href={base + "omar-favicon.png"} />
+    <link rel="alternate" hreflang="en" href={base} />
+    <link rel="alternate" hreflang="zh" href={base + "zh/"} />
+    <link
+      rel="preload"
+      as="font"
+      href={base + "landing/fonts/inter.woff2"}
+      type="font/woff2"
+      crossorigin
+    />
+    <style
+      is:inline
+      set:html={`
+ @font-face{font-family:Inter;src:url("${base}landing/fonts/inter.woff2") format("woff2");font-display:swap;font-weight:100 900}
+ @font-face{font-family:"JetBrains Mono";src:url("${base}landing/fonts/mono.woff2") format("woff2");font-display:swap;font-weight:100 800}
+ `}
+    ></style>
+    <title>
+      {t("OMAR · Open-Source Multi-Agent Runtime", "OMAR · 开源多智能体运行时")}
+    </title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{t("Skip to content", "跳到正文")}</a>
+    <header class="site-header" id="top">
+      <div class="container nav-bar">
+        <a class="logo" href="#top" aria-label={t("OMAR home", "OMAR 首页")}>
+          <img alt="OMAR" src={base + "landing/omar-logo.png"} />
+        </a>
+        <div class="desktop-nav">
+          <nav aria-label={t("Primary navigation", "主导航")}>
+            <a href="#coordination">{t("How It Works", "工作原理")}</a>
+            <a href={home + "docs/"}>{t("Docs", "文档")}</a>
+            <a href={home + "blog/"}>{t("Blog", "博客")}</a>
+            <a
+              class="nav-icon-link"
+              href="https://discord.gg/X76PSzmfWr"
+              aria-label="Discord"
+            >
+              <img alt="" src={base + "landing/discord.png"} />
+            </a>
+            <a
+              class="nav-icon-link"
+              href="https://github.com/omar-os/omar"
+              aria-label="GitHub"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.71.5.1.68-.22.68-.49 0-.24-.01-1.05-.01-1.9-2.78.62-3.37-1.21-3.37-1.21-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.36-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0 1 12 6.96a9.3 9.3 0 0 1 2.5.35c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.06.36.32.68.95.68 1.92 0 1.38-.01 2.49-.01 2.83 0 .27.18.59.69.49A10.25 10.25 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z"
+                >
+                </path>
+              </svg>
+            </a>
+            <a
+              class="language"
+              href={zh ? base : base + "zh/"}
+              hreflang={zh ? "en" : "zh"}
+              lang={zh ? "en" : "zh"}>{zh ? "EN" : "中文"}</a
+            >
+            <a class="button small" href="#get-started">{start}</a>
+          </nav>
+        </div>
+        <div class="mobile-actions">
+          <a
+            class="language"
+            href={zh ? base : base + "zh/"}
+            hreflang={zh ? "en" : "zh"}
+            lang={zh ? "en" : "zh"}>{zh ? "EN" : "中文"}</a
+          >
+          <a class="button small" href="#get-started">{start}</a>
+          <button
+            class="menu-button"
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+            aria-label={t("Open menu", "打开菜单")}
+          >
+            <i> </i>
+            <i> </i>
+          </button>
+        </div>
+      </div>
+      <div class="mobile-menu" id="mobile-menu" hidden>
+        <div class="container">
+          <nav aria-label={t("Mobile navigation", "移动导航")}>
+            <a href="#coordination">{t("How It Works", "工作原理")}</a>
+            <a href={home + "docs/"}>{t("Docs", "文档")}</a>
+            <a href={home + "blog/"}>{t("Blog", "博客")}</a>
+            <a href="https://discord.gg/X76PSzmfWr"> Discord </a>
+            <a href="https://github.com/omar-os/omar">GitHub</a>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <div class="workflow-tour">
+        <section class="section hero" id="hero">
+          <div class="container hero-grid">
+            <div class="hero-copy">
+              <h1>
+                {t("Open-Source Multi-Agent", "开源多智能体")}
+                <span>{t("Runtime", "运行时")}</span>
+              </h1>
+              <p class="hero-text">{description}</p>
+              <div class="actions">
+                <a class="button hero-primary-action" href="#get-started"
+                  >{start}<span aria-hidden="true">↗</span></a
+                >
+                <a
+                  class="button secondary hero-github-action"
+                  href="https://github.com/omar-os/omar"
+                  >GitHub<span aria-hidden="true">↗</span></a
+                >
+              </div>
+              <p class="benefits">
+                <a href="#coordination"
+                  >{t("Predictable Execution", "可预测的执行顺序")}</a
+                ><span aria-hidden="true">·</span>
+                <a href="#verification"
+                  >{t("Workflow Guarantees", "工作流保障")}</a
+                >
+              </p>
+            </div>
+            <div class="diagram-panel hero-diagram">
+              <div class="panel-top">
+                <span class="technical"
+                  >{t("Agent Workflow", "智能体工作流")}</span
+                >
+                <div class="graph-tools">
+                  <button
+                    type="button"
+                    data-expand
+                    aria-haspopup="dialog"
+                    aria-label={t("Enlarge workflow", "放大工作流")}
+                    ><svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.6"
+                      aria-hidden="true"
+                      ><path d="M2 8V2H8 M12 2H18V8 M18 12V18H12 M8 18H2V12"
+                      ></path></svg
+                    ></button
+                  >
+                  <button
+                    type="button"
+                    id="pause-graph"
+                    aria-label={t("Pause animation", "暂停动画")}
+                    ><span aria-hidden="true">Ⅱ</span></button
+                  >
+                </div>
+              </div>
+              <div class="hero-workflow-frame">
+                <MachineTopology framed lang={lang} />
+                <button
+                  type="button"
+                  data-expand
+                  tabindex="-1"
+                  aria-haspopup="dialog"
+                  aria-label={t("Enlarge workflow", "放大工作流")}></button>
+              </div>
+              <div class="panel-bottom">
+                <p class="caption">
+                  {
+                    [
+                      [
+                        0,
+                        t(
+                          "The coordinator plans and dispatches the work.",
+                          "协调智能体制定计划并分发任务。",
+                        ),
+                      ],
+                      [
+                        4000,
+                        t(
+                          "Research and development run in parallel.",
+                          "调研和开发并行进行。",
+                        ),
+                      ],
+                      [
+                        6000,
+                        t(
+                          "Research is done. Review waits for the patch.",
+                          "调研已完成，审查还在等待代码补丁。",
+                        ),
+                      ],
+                      [
+                        7000,
+                        t(
+                          "Both results arrive. Review can start.",
+                          "两份结果已到齐，可以开始审查。",
+                        ),
+                      ],
+                      [
+                        10500,
+                        t(
+                          "The reviewer requests a revision.",
+                          "审查智能体要求修改。",
+                        ),
+                      ],
+                      [
+                        12400,
+                        t(
+                          "The coordinator sends the revision to both teams.",
+                          "协调智能体将修改请求发给两个团队。",
+                        ),
+                      ],
+                      [
+                        17900,
+                        t(
+                          "The reviewer checks the revised patch.",
+                          "审查智能体检查修改后的补丁。",
+                        ),
+                      ],
+                      [
+                        19400,
+                        t(
+                          "Review passed. The team can publish.",
+                          "审查通过，团队可以发布。",
+                        ),
+                      ],
+                    ].map(([time, label]) => (
+                      <span data-hero-time={time} aria-hidden={time !== 0}>
+                        {label}
+                      </span>
+                    ))
+                  }
+                </p>
+                <a href="#coordination"
+                  >{t("Explore", "查看流程")}
+                  <span aria-hidden="true">↓</span></a
+                >
+              </div>
+            </div>
+          </div>
+          <div class="container supported">
+            <div class="supported-agents">
+              <span class="technical"
+                >{t("Supported Coding Agents", "支持的编程智能体")}</span
+              >
+              <div class="agent-logos">
+                {
+                  agents.map(([name, path]) => (
+                    <img
+                      class:list={[{ "opencode-logo": name === "OpenCode" }]}
+                      alt={name}
+                      title={name}
+                      src={base + path}
+                    />
+                  ))
+                }
+              </div>
+            </div>
+            <div class="berkeley-origin">
+              <span class="technical"
+                >{t("Born at Berkeley", "诞生于伯克利")}</span
+              >
+              <img
+                alt={t(
+                  "University of California, Berkeley",
+                  "加州大学伯克利分校",
+                )}
+                src={base + "landing/berkeley.png"}
+              />
+            </div>
+          </div>
+        </section>
+        <CoordinationGuide t={t} lang={lang} />
+        <dialog id="full-graph" aria-labelledby="full-title">
+          <div class="panel-top">
+            <h3 id="full-title">{t("Agent Workflow", "智能体工作流")}</h3>
+            <form method="dialog">
+              <button aria-label={t("Close diagram", "关闭工作流图")}>×</button>
+            </form>
+          </div>
+          <div
+            class="graph-scroll"
+            tabindex="0"
+            aria-label={t("Complete workflow", "完整工作流")}
+            role="region"
+          >
+            <MachineTopology lang={lang} framed expanded />
+          </div>
+          <p>
+            {
+              t(
+                "Scroll sideways to see the whole workflow.",
+                "左右滑动查看完整工作流。",
+              )
+            }
+          </p>
+        </dialog>
+      </div>
+      <MissionControlDemo t={t} />
+      <ReviewFlow t={t} />
+      <GetStarted t={t} docs={home + "docs/"} />
+      <section class="below-section agent-faq" id="faq">
+        <div class="container faq-grid">
+          <h2>{t("Frequently Asked Questions", "常见问题")}</h2>
+          <div>
+            {
+              faq.map(([question, answer], i) => (
+                <details>
+                  <summary>
+                    {question}
+                    <span aria-hidden="true">+</span>
+                  </summary>
+                  <p>
+                    {answer
+                      .split("`")
+                      .map((part, n) => (n % 2 ? <code>{part}</code> : part))}
+                    {i === faq.length - 1 && (
+                      <a class="below-link" href={home + "docs/"}>
+                        {t("Setup guide", "安装指南")} →
+                      </a>
+                    )}
+                  </p>
+                </details>
+              ))
+            }
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="container footer-grid">
+        <div>
+          <a class="logo" href="#top" aria-label={t("OMAR home", "OMAR 首页")}
+            ><img alt="OMAR" src={base + "landing/omar-logo.png"} /></a
+          >
+          <p>
+            {
+              t(
+                "Open-source runtime for coding agents.",
+                "面向编程智能体的开源运行时。",
+              )
+            }
+          </p>
+        </div>
+        <nav aria-label={t("Footer navigation", "页脚导航")}>
+          <a href={home + "docs/"}>{t("Docs", "文档")}</a><a
+            href="https://github.com/omar-os/omar">GitHub</a
+          ><a href={home + "blog/"}>{t("Blog", "博客")}</a>
+        </nav>
+        <p class="license">BSD 3-Clause License<br />© OMAR</p>
+      </div>
+    </footer>
+    <script>
+      import "../lib/landing";
+    </script>
+  </body>
+</html>

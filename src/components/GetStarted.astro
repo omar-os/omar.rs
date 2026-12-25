@@ -1,0 +1,133 @@
+---
+interface Props {
+  t: (en: string, cn: string) => string;
+  docs: string;
+}
+const { t, docs } = Astro.props;
+const methods = [
+  [
+    t("One-liner", "一键安装"),
+    "curl -fsSL https://omar.rs/install.sh | sh",
+    t(
+      "Installs OMAR in /usr/local/bin on macOS or Linux.",
+      "在 macOS 或 Linux 上将 OMAR 安装到 /usr/local/bin。",
+    ),
+  ],
+  [
+    "Homebrew",
+    "brew install omar-os/omar/omar",
+    t(
+      "Install from the official OMAR Homebrew tap.",
+      "使用 OMAR 官方 Homebrew 源安装。",
+    ),
+  ],
+  [
+    t("From source", "源码安装"),
+    "git clone https://github.com/omar-os/omar.git\ncd omar && make install",
+    t(
+      "Requires Rust 1.89+, GNU Make, Node.js 22.13+ and elan.",
+      "需要 Rust 1.89+、GNU Make、Node.js 22.13+ 和 elan。",
+    ),
+  ],
+];
+const examples = [
+  [
+    t("Open Mission Control", "打开 Mission Control"),
+    "omar up -s dev\nomar attach -s dev --web",
+  ],
+  [
+    t("Describe Your Workflow", "将此请求粘贴到对话中"),
+    t(
+      "Create a team with a planner and a reviewer. Have the planner draft a plan from my request, then revise it using the reviewer’s feedback.",
+      "创建一个由规划智能体和审查智能体组成的团队。让规划智能体根据我的需求起草方案，再根据审查意见修改方案。",
+    ),
+  ],
+];
+---
+
+<section class="below-section" id="get-started">
+  <div class="container" id="start">
+    <div class="below-heading">
+      <p class="below-eyebrow">{t("Get Started", "快速开始")}</p>
+      <h2>{t("Run Your First Agent Team", "运行你的第一个智能体团队")}</h2>
+      <p>
+        {
+          t(
+            "Start with macOS or Linux, Git, tmux 3.0+ and a coding agent you’ve signed in to.",
+            "请准备 macOS 或 Linux、Git、tmux 3.0+，并登录至少一个受支持的编程智能体。",
+          )
+        }
+      </p>
+    </div>
+    <div class="setup" id="cta-quickstart">
+      <div class="install-column">
+        <h3><span>01</span>{t("Install OMAR", "安装 OMAR")}</h3>
+        <div
+          class="install-tabs"
+          role="tablist"
+          aria-label={t("Installation method", "安装方式")}
+        >
+          {
+            methods.map(([name, command, note], i) => (
+              <button
+                id={"install-" + i}
+                data-command={command}
+                data-note={note}
+                role="tab"
+                aria-controls="install-panel"
+                aria-selected={i === 0}
+                tabindex={i === 0 ? 0 : -1}
+              >
+                {name}
+              </button>
+            ))
+          }
+        </div>
+        <div id="install-panel" role="tabpanel" aria-labelledby="install-0">
+          <div class="snippet">
+            <code>{methods[0][1]}</code><button aria-live="polite"
+              >{t("Copy", "复制")}</button
+            >
+          </div>
+          <p>{methods[0][2]}</p>
+        </div>
+      </div>
+      {
+        examples.map(([label, value], i) => (
+          <div class="setup-step">
+            <h3>
+              <span>0{i + 2}</span>
+              {label}
+            </h3>
+            <div class="snippet">
+              {i === 0 ? <code>{value}</code> : <p>{value}</p>}
+              <button aria-live="polite">{t("Copy", "复制")}</button>
+            </div>
+            {i === 0 && (
+              <details class="terminal-tip">
+                <summary>
+                  {t("Use the terminal instead", "使用终端界面")}
+                </summary>
+                <div class="snippet">
+                  <code>omar attach -s dev --tui</code>
+                  <button aria-live="polite">{t("Copy", "复制")}</button>
+                </div>
+              </details>
+            )}
+          </div>
+        ))
+      }
+      <p class="setup-end">
+        {
+          t(
+            "Check the diagram, then choose Confirm deploy to start the run.",
+            "检查工作流图，选择「Confirm deploy」启动运行。",
+          )
+        }
+        <a class="below-link" href={docs}
+          >{t("Full setup guide", "完整安装指南")} →</a
+        >
+      </p>
+    </div>
+  </div>
+</section>

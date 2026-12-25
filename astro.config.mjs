@@ -4,10 +4,12 @@ import { visit } from "unist-util-visit";
 
 const base = process.env.ASTRO_BASE ?? "/";
 
+/** @returns {import("unified").Transformer<import("mdast").Root>} */
 function remarkBaseUrl() {
   return (tree) => {
     if (base === "/") return;
     const prefix = base.replace(/\/$/, "");
+    /** @param {string} input */
     const rewriteAttr = (input) =>
       input.replace(
         /\b(src|href)=("|')(\/(?!\/)[^"']*)\2/g,
@@ -18,7 +20,8 @@ function remarkBaseUrl() {
       );
     visit(tree, (node) => {
       if (
-        (node.type === "html" || node.type === "mdxJsxFlowElement") &&
+        ["html", "mdxJsxFlowElement"].includes(node.type) &&
+        "value" in node &&
         typeof node.value === "string"
       ) {
         node.value = rewriteAttr(node.value);
@@ -39,6 +42,7 @@ function remarkBaseUrl() {
 // Developer docs link each other as `overview.md`, which reads on GitHub and
 // in an editor; on the site that page is `../overview/` (every developer docs
 // page is /docs/dev/<version>/<page>/).
+/** @returns {import("unified").Transformer<import("mdast").Root>} */
 function remarkDevdocsLinks() {
   return (tree, file) => {
     if (!file.path?.includes("/src/content/devdocs/")) return;
