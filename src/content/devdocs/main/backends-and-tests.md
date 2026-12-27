@@ -59,6 +59,8 @@ The watcher stores a screen excerpt on the tmux session. The [scheduler](https:/
 
 The Backends page, `omar connect`, and `omar secret set backends/<name>` share the key save path for Claude, Codex, and Cursor. A backend test prompt can accept the key or reject the save. If the check cannot reach a verdict, the key is saved as untested. Codex configures both the app server and remote TUI to use `CODEX_API_KEY` when present in the workflow launch environment. [Key storage](https://github.com/omar-os/omar/blob/main/src/grants.rs), [Key checks](https://github.com/omar-os/omar/blob/main/src/backend/connection.rs), [Codex adapter](https://github.com/omar-os/omar/blob/main/src/backend/codex/mod.rs)
 
+The [OpenCode adapter](https://github.com/omar-os/omar/blob/main/src/backend/opencode/mod.rs) checks sign-in with `opencode auth list --format json --standalone`. For OpenCode 1 it falls back to parsing the provider table, including colored output in CI.
+
 ## Usage accounting
 
 The [protocol runner](https://github.com/omar-os/omar/blob/main/src/backend/runner.rs) appends backend usage events to `OMAR_HOME/usage/YYYY-MM.jsonl`. The [ledger](https://github.com/omar-os/omar/blob/main/src/usage.rs) records tokens, a credential label, agent identity and any workflow run and instance. It separates reported costs from estimates based on bundled model prices. Turns without either remain unpriced. Compaction rolls past months into daily totals by attribution.
@@ -102,7 +104,9 @@ The Codex shared-home test uses a local provider to check that event delivery pr
 
 [omar_upgrade.py](https://github.com/omar-os/omar/blob/main/tests/ci/omar_upgrade.py) uses local release fixtures and a local Git repository to verify build installation and session recovery. The [browser upgrade test](https://github.com/omar-os/omar/blob/main/web/tests/upgrade-ui.test.mjs) follows an upgrade through a daemon restart. [Discord adapter tests](https://github.com/omar-os/omar/blob/main/src/messaging/discord/tests.rs) cover event handling and routing.
 
-The scheduled backend sign-in and live topology jobs share [report-nightly.sh](https://github.com/omar-os/omar/blob/main/.github/scripts/report-nightly.sh). It classifies unsuccessful jobs and comments on the workflow’s tracking issue.
+Scheduled [Backend Sign-ins](https://github.com/omar-os/omar/blob/main/.github/workflows/backend-sign-in.yml) and [Live Topology](https://github.com/omar-os/omar/blob/main/.github/workflows/topology-live.yml) runs skip Cursor and Antigravity. With no backend or case selected, Live Topology runs the [ultracode smoke test](https://github.com/omar-os/omar/blob/main/tests/topology/claude_live.py) before the suite.
+
+Both workflows share [report-nightly.sh](https://github.com/omar-os/omar/blob/main/.github/scripts/report-nightly.sh). It classifies unsuccessful jobs and comments on the workflow’s tracking issue.
 
 ## Build and validation entry points
 

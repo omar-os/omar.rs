@@ -12,7 +12,7 @@ The session-facing commands are implemented in [src/sessions.rs](https://github.
 | Commands                       | Responsibility                                                  |
 | ------------------------------ | --------------------------------------------------------------- |
 | `up`                           | Start a runtime or restart a stopped session                    |
-| `upgrade [VERSION]`            | Install a build and restart active sessions                     |
+| `upgrade [VERSION]`            | Install a build and restart eligible sessions                   |
 | `ls`, `info`, `logs`           | Discover and inspect runtimes                                   |
 | `attach --tui`, `attach --web` | Open a runtime interface                                        |
 | `run`, `runs`                  | Submit a program and inspect runs                               |
@@ -45,6 +45,14 @@ The Unix control socket accepts JSON requests with `protocol`, `id`, `incarnatio
 
 [Managed policy](https://github.com/omar-os/omar/blob/main/src/managed.rs) comes from `/etc/omar/managed.toml` or the path in `OMAR_MANAGED_CONFIG`. With `require_password = true`, startup requires an existing vault and rejects the unauthenticated view listener. Setting `self_upgrade = false` blocks both CLI and browser upgrades. The browser reads the optional `notice` from `GET /auth/notice` before sign-in.
 
+### Supervision and crash reports
+
+Before reporting readiness, the daemon writes its PID to `daemon.pid` and `daemon.running` in the session directory. Clean shutdown removes both. After the session reaches `stopped`, `omar down` waits up to five more seconds for the process to exit.
+
+If either file remains at startup, the daemon warns and records an unclean exit. [src/daemon_run.rs](https://github.com/omar-os/omar/blob/main/src/daemon_run.rs) also records panics with a backtrace, a redacted message and a redacted log tail. Each session keeps the latest 20 reports under `logs/crash-*.txt`.
+
+With `NOTIFY_SOCKET` set, the daemon marks the session as `supervised` and sends `READY=1` and `MAINPID` to [systemd](https://github.com/omar-os/omar/blob/main/src/sd_notify.rs) after binding the control socket. An ordinary shutdown sends `STOPPING=1`.
+
 ## Vault ownership
 
 The vault lives under `OMAR_HOME` and is shared across sessions. The operator password wraps the master key, which encrypts the vault entries. Each daemon starts with its own locked vault holder. `passwd` creates the vault or rotates its password and master key. `unlock` and `secret` use the selected session's control socket. Browser sign-in also unlocks that daemon's holder. [Vault storage and holder](https://github.com/omar-os/omar/blob/main/src/vault.rs), [CLI and control operations](https://github.com/omar-os/omar/blob/main/src/vault/cli.rs)
@@ -55,9 +63,9 @@ If `omar run` is refused because the vault is locked, the CLI can ask for the pa
 
 `omar upgrade [VERSION]` prepares a build before shutting down sessions. It verifies a release tarball by checksum and defaults to the latest release. For releases, it passes `--tarball`, `--version` and `--dir` to the installer. The `dev` target builds `main` from source and installs it with `make install`. The command installs into the current executable's directory and refuses Homebrew installations. See [src/upgrade.rs](https://github.com/omar-os/omar/blob/main/src/upgrade.rs) and [install.sh](https://github.com/omar-os/omar/blob/main/install.sh).
 
-The upgrade uses the daemon's `down` operation to pause workflows at tag boundaries. It restarts active sessions at their existing URLs with their saved chats and resumes the workflows it recorded as starting or running. If shutdown fails, it attempts to restart sessions that already stopped using the current build. See [state and recovery](state-and-recovery.md#resume-and-rollback).
+The upgrade uses the daemon's `down` operation to pause workflows at tag boundaries. It leaves sessions supervised by other systemd units on their current builds. It restarts the remaining active sessions at their existing URLs with their saved chats and resumes the workflows it recorded as starting or running. If shutdown fails, it attempts to restart sessions that already stopped using the current build. See [state and recovery](state-and-recovery.md#resume-and-rollback).
 
-Mission Control starts [the same upgrade](https://github.com/omar-os/omar/blob/main/src/upgrade.rs) in a detached process so it survives the requesting daemon’s shutdown. The process writes each stage to `OMAR_HOME/upgrade.json`, which the restarted daemon reads for the [upgrade API](http-and-browser.md#build-upgrades).
+Mission Control starts [the same upgrade](https://github.com/omar-os/omar/blob/main/src/upgrade.rs) in a detached process so it survives the requesting daemon’s shutdown. For a supervised session, the upgrade process claims `MAINPID`, sends `down` with `handoff: true` to suppress `STOPPING=1`, then transfers `MAINPID` to the new daemon. The process writes each stage to `OMAR_HOME/upgrade.json`, which the restarted daemon reads for the [upgrade API](http-and-browser.md#build-upgrades).
 
 ## Assistant scope and terminal UI
 
