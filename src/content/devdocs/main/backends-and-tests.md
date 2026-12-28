@@ -17,6 +17,8 @@ Delivery follows the transport recorded at launch: managed runner sockets, hook 
 
 The OMAR agent, its workers and workflow agents use the [protocol runner](https://github.com/omar-os/omar/blob/main/src/backend/runner.rs) by default on the backends below. The runner queues Unix socket messages and pane input in a persistent inbox, runs one turn at a time and prints a transcript to tmux.
 
+Each chat assistant shares one inbox across launches. The next runner takes queued messages in order. It skips operator messages already taken into an interrupted turn because the assistant may have acted on them. Interrupted events get up to three attempts in total. See [assistant recovery tests](https://github.com/omar-os/omar/blob/main/tests/ci/assistant_recovery.py).
+
 When the assistant resumes, [chat history](https://github.com/omar-os/omar/blob/main/src/chat_history.rs) keeps the workspace, latest design and all later messages even if they exceed the 200,000-byte context budget. Earlier messages fill the remaining space, newest first, with older designs replaced by notes. The full transcript stays on the server.
 
 The [socket client](https://github.com/omar-os/omar/blob/main/src/backend/managed.rs) rejects requests over 1 MiB before connecting and reports the size of the JSON line, including its newline.
@@ -32,6 +34,8 @@ For Claude, Codex, OpenCode and Pi, the [launch policy](https://github.com/omar-
 | [Cursor and Antigravity](https://github.com/omar-os/omar/blob/main/src/backend/acp/mod.rs) | Agent Client Protocol over stdio | Response to `session/prompt` |
 
 Each [driver](https://github.com/omar-os/omar/blob/main/src/backend/driver.rs) maps protocol output to common [events](https://github.com/omar-os/omar/blob/main/src/backend/events.rs) such as messages, tool calls, diffs and approval requests. The runner appends sequenced records to a rotating JSONL log per agent. [Mission Control](http-and-browser.md#chat-agents-and-terminals) reads that log and sends controls through the runner’s inbox.
+
+The Codex driver makes up to three app-server startup attempts if initialization or `account/read` fails. A signed-out response ends startup immediately.
 
 Driver tests replay [protocol fixtures](https://github.com/omar-os/omar/tree/main/tests/fixtures/protocol). A turn ending lets the runner advance its inbox. The workflow runtime releases task effects only after it accepts [`omar_complete`](mcp.md#workflow-invocation-protocol).
 
@@ -49,7 +53,7 @@ When a team declares `setup`, the topology launcher trusts the instance workspac
 
 [PromptWatch](https://github.com/omar-os/omar/blob/main/src/tmux/prompt.rs) can flag an unconfirmed launch when the screen stays still and OMAR recognizes no startup dialog it can answer. The protocol runner marks a session blocked while an approval is pending. On the terminal UI path, Claude sessions with [OMAR’s hooks](https://github.com/omar-os/omar/blob/main/src/backend/claude/mod.rs) report waits. A `Notification` hook signals a permission prompt or MCP question. Caller-supplied `--settings` prevent hook injection.
 
-The watcher stores a screen excerpt on the tmux session. The [scheduler](https://github.com/omar-os/omar/blob/main/src/scheduler/mod.rs) notifies the OMAR agent about blocked workers. Later hooks, detaching after viewing the terminal, or dismissing the notice can clear the mark.
+The watcher stores a screen excerpt on the tmux session. The [scheduler](https://github.com/omar-os/omar/blob/main/src/scheduler/mod.rs) notifies the OMAR agent about blocked workers. Later hooks or detaching from the terminal can clear a hook notice. The [tmux client](https://github.com/omar-os/omar/blob/main/src/tmux/client.rs) tracks runner approvals separately so both actions leave pending approvals visible.
 
 ## Backend credentials
 
@@ -63,7 +67,9 @@ The [OpenCode adapter](https://github.com/omar-os/omar/blob/main/src/backend/ope
 
 ## Usage accounting
 
-The [protocol runner](https://github.com/omar-os/omar/blob/main/src/backend/runner.rs) appends backend usage events to `OMAR_HOME/usage/YYYY-MM.jsonl`. The [ledger](https://github.com/omar-os/omar/blob/main/src/usage.rs) records tokens, a credential label, agent identity and any workflow run and instance. It separates reported costs from estimates based on bundled model prices. Turns without either remain unpriced. Compaction rolls past months into daily totals by attribution.
+The [protocol runner](https://github.com/omar-os/omar/blob/main/src/backend/runner.rs) appends final turn usage to `OMAR_HOME/usage/YYYY-MM.jsonl`. The [ledger](https://github.com/omar-os/omar/blob/main/src/usage.rs) records tokens, a credential label, agent identity and any workflow run and instance. It separates reported costs from estimates based on bundled model prices. Turns without either remain unpriced. Compaction rolls past months into daily totals by attribution.
+
+For backends that report during a turn, the runner writes `UsageSoFar` updates to a per-turn file under `usage/running/` and omits them from the event log. Queries count the latest report until the final row replaces it. A failed append rolls back a partial row. Compaction can recover the last complete report left in `usage/running/` after a runner exit or failed ledger write.
 
 ## CLI compatibility
 

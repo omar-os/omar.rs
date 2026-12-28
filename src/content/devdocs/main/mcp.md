@@ -24,7 +24,9 @@ Only the main chat’s assistant gets `omar_list_chats()`, `omar_read_chat(id, l
 
 The gateway includes channel, parent channel, and message IDs in Discord server conversation prompts. The history reader checks that the supplied channel belongs to the configured guild and uses the bot's Discord credentials to fetch messages. The MCP tool description limits its use to operator requests for earlier messages. [Gateway](https://github.com/omar-os/omar/blob/main/src/messaging/mod.rs), [MCP dispatch and schema](https://github.com/omar-os/omar/blob/main/src/mcp.rs)
 
-`list_agents`, `get_agent`, and `get_agent_summary` report `health: "blocked_on_prompt"` with a terminal excerpt in `prompt` when a worker needs operator input. `get_agent` also returns the session’s `backend` and `backend_version` when known. See [prompt detection](backends-and-tests.md#terminal-prompts).
+`list_agents`, `get_agent`, and `get_agent_summary` report `health: "blocked_on_prompt"` with a terminal excerpt in `prompt` when a worker needs operator input. Otherwise, [`agent_health`](https://github.com/omar-os/omar/blob/main/src/mcp.rs) reads the runner’s tmux marker. A worker stays `running` throughout a turn, even when the terminal is silent, and is `idle` between turns. Without a valid marker, pane activity decides. Mission Control’s `GET /v1/agents` uses the same check. [Status tests](https://github.com/omar-os/omar/blob/main/tests/ci/agent_status.py)
+
+`get_agent` also returns the session’s `backend` and `backend_version` when known. See [prompt detection](backends-and-tests.md#terminal-prompts).
 
 Use the definitions in `mcp.rs` for exact signatures and result formats. The hold-mode server restricts its tool set and supports waiting for worker results through `wait_s`.
 
