@@ -34,6 +34,7 @@ Run admission accepts `retry_seconds` and defaults to 300. Mission Control sends
 - The runner accepts `POST /message` with `text`, `POST /interrupt` to stop a turn and `POST /approval` with an `id` and a `decision` of `allow` or `deny`. Messages join the current turn when supported or queue for the next turn.
 - [Prompt notices](https://github.com/omar-os/omar/blob/main/web/app/blocked-prompts.tsx) use `GET /v1/agents/blocked` for the OMAR agent and its workers. `POST /v1/agents/blocked/dismiss` takes an `agent` name or `null` for the OMAR agent. Dismissal clears the shared mark without answering the terminal prompt. [Browser tests](https://github.com/omar-os/omar/blob/main/web/tests/e2e/blocked-prompt.spec.ts) check that long terminal lines fit the notice and its buttons stay visible on desktop and phone screens.
 - The [terminal client](https://github.com/omar-os/omar/blob/main/web/app/agent-terminal.tsx) handles xterm.js selections and OSC 52 clipboard requests forwarded by tmux. [Clipboard helpers](https://github.com/omar-os/omar/blob/main/web/app/lib/terminal-clipboard.ts) decode the payload and attempt a browser copy.
+- In both read-only modes, `watch_terminal` polls the [tmux screen](https://github.com/omar-os/omar/blob/main/src/terminal.rs) every 250 ms without attaching. The WebSocket sends changes in size as JSON and [redacted](https://github.com/omar-os/omar/blob/main/src/redact.rs) screen frames as binary data. It ignores keystrokes and resize requests. The browser scales the display locally.
 - The [backend menu](https://github.com/omar-os/omar/blob/main/web/app/backend-menu.tsx) reads cached connection and version information from `GET /v1/agent/backends`. `POST /v1/agent/backend` restarts the OMAR agent with the requested backend.
 
 ## Reply files and artifacts
@@ -56,11 +57,14 @@ With a password, HTTPS or the Unix listener, the full API requires a browser coo
 
 `POST /auth/login` checks `user` and the OMAR vault password, unlocks the vault and issues a cookie. `POST /auth/logout` or a daemon restart ends the session. OMAR agent callbacks such as `/v1/agent/reply` use the conversation token in the request body. [HTTP dispatch](https://github.com/omar-os/omar/blob/main/src/serve.rs), [Login state](https://github.com/omar-os/omar/blob/main/src/login.rs), [Browser gate](https://github.com/omar-os/omar/blob/main/web/app/gate.tsx)
 
-The optional unauthenticated view listener permits `GET /v1/workflow` for the saved workflow. Its `view_refusal` filter blocks writes, workspace access, memory, secrets, the approved workflow catalog, and run panel credentials. View terminal WebSockets accept resize messages and drop keystrokes. [View filter](https://github.com/omar-os/omar/blob/main/src/serve.rs), [Terminal WebSockets](https://github.com/omar-os/omar/blob/main/src/terminal.rs)
+Both read-only modes report `access: "view"` on `GET /health`. The [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) permits `GET /v1/workflow` but blocks writes, workspaces, memory, the approved workflow catalog, run panel credentials and admin routes.
+
+- The public view listener ignores the `OMAR-View` header and excludes usage, secrets and [credential details for chat and workflows](backends-and-tests.md#backend-credentials).
+- On any full-access listener, `Authorization: OMAR-View <serve.token>` requests read-only access with the session’s local token. An invalid token returns 401 even with a valid cookie or bearer token. Health adds `credentialed: true`. [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) then shows Backends, Usage and Secrets with editing disabled. This mode allows `GET /v1/usage` and `GET /v1/secrets` (metadata only) and blocks backend sign-in terminals.
 
 ## Read-only admin API
 
-[Admin routes](https://github.com/omar-os/omar/blob/main/src/serve_admin.rs) return `api: 1` and always require a local token or signed-in session, even on a passwordless daemon. The view listener rejects every admin route.
+[Admin routes](https://github.com/omar-os/omar/blob/main/src/serve_admin.rs) return `api: 1` and always require a local token or signed-in session, even on a passwordless daemon.
 
 - `GET /v1/admin/status` reports the build, uptime, vault and policy status, running and paused workflows, and live agent count.
 - `GET /v1/admin/chats` lists active and archived chats. `GET /v1/admin/chats/{id}` includes messages. Both require loopback HTTP or the Unix socket.
