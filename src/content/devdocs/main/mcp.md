@@ -49,6 +49,10 @@ The [Pi bridge](https://github.com/omar-os/omar/blob/main/src/backend/pi/index.j
 
 The optional `effects` object maps port names to values and buffers each write using the same checks as `omar_set_port`. A refused write stops the call before completion. Earlier accepted writes stay buffered.
 
+For Codex workflow agents using the [protocol runner](https://github.com/omar-os/omar/blob/main/src/backend/runner.rs), a task can finish without a tool call when the team has no state and the task has no `check`. The invocation asks for one JSON object mapping effect ports to values (`null` for a signal). [`finish_by_reply`](https://github.com/omar-os/omar/blob/main/src/topology.rs) passes that object and the task ID to the same completion handler as `omar_complete`. Codex terminal UI agents still use the tool.
+
+The runner uses the turn’s last complete message. For malformed or refused objects, it sends the reason back up to three times in a row. A question or an interrupted turn leaves the task open for a later reply.
+
 Completion validates the final effect snapshot. If an agent sets both ports in an exclusive group such as `(a | b)`, `omar_complete` refuses the result and clears the writes in every conflicting group. Other writes stay buffered so the agent can choose one port per group and retry.
 
 Each shared context supplied to the task must be updated or explicitly listed in `keep`. If the task declares a check, writes are frozen while it runs. A passing check releases the buffered writes and the runtime barrier. If the check fails while the task is still active, the call returns its output tail and leaves the writes buffered for another completion attempt. Expired or failed invocations lose their buffered writes.

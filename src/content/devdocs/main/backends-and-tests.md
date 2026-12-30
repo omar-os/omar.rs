@@ -37,7 +37,7 @@ Each [driver](https://github.com/omar-os/omar/blob/main/src/backend/driver.rs) m
 
 The Codex driver makes up to three app-server startup attempts if initialization or `account/read` fails. A signed-out response ends startup immediately.
 
-Driver tests replay [protocol fixtures](https://github.com/omar-os/omar/tree/main/tests/fixtures/protocol). A turn ending lets the runner advance its inbox. The workflow runtime releases task effects only after it accepts [`omar_complete`](mcp.md#workflow-invocation-protocol).
+Driver tests replay [protocol fixtures](https://github.com/omar-os/omar/tree/main/tests/fixtures/protocol). A turn ending lets the runner advance its inbox. Releasing task effects requires [an accepted completion](mcp.md#workflow-invocation-protocol) through `omar_complete` or a Codex JSON reply.
 
 The topology launcher uses the backend's `model_flag` when an agent specifies a model, including launches for new conversation windows. OpenCode also writes the model into its launch config for prompts delivered over HTTP. Jev uses the invocation's model in its request, ahead of its environment default. [Topology launcher](https://github.com/omar-os/omar/blob/main/src/topology.rs), [OpenCode adapter](https://github.com/omar-os/omar/blob/main/src/backend/opencode/mod.rs), [Jev adapter](https://github.com/omar-os/omar/blob/main/src/backend/jev.rs)
 
@@ -78,6 +78,8 @@ For backends that report during a turn, the runner writes `UsageSoFar` updates t
 
 ## CLI compatibility
 
+[Default assistant selection](https://github.com/omar-os/omar/blob/main/src/config.rs) prefers the first backend whose version probe succeeds. If no probe succeeds, it falls back to the first installed candidate, then to Claude.
+
 [Version checks](https://github.com/omar-os/omar/blob/main/src/backend/version.rs) compare the installed CLI with each adapter’s declared range. Backend status reports an error below the minimum and a warning above the newest tested version.
 
 [Backend Versions](https://github.com/omar-os/omar/blob/main/.github/workflows/backend-versions.yml) tests both bounds on pull requests touching adapters. Nightly runs test each new CLI release and propose updates to the [compatibility ledger](https://github.com/omar-os/omar/blob/main/tests/ci/backend_versions.json) and the newest compatible version. [Ledger logic](https://github.com/omar-os/omar/blob/main/tests/ci/backend_versions.py)
@@ -110,6 +112,8 @@ Integration tests create temporary homes and runtime sessions with dedicated tmu
 The [stub completion fixture](https://github.com/omar-os/omar/blob/main/tests/ci/completion_check_stub.omar) exercises a refused completion followed by a passing check. [Workspace setup tests](https://github.com/omar-os/omar/blob/main/tests/ci/workspace_setup.py) exercise setup through run admission, and [deployment lifecycle tests](https://github.com/omar-os/omar/blob/main/tests/deployment_lifecycle_test.rs) cover hard stop. The [workflow-switching browser test](https://github.com/omar-os/omar/blob/main/web/tests/e2e/switch-flood.spec.ts) exercises a flood of diagram events.
 
 The Claude contract test runs Claude Code against a mock API and checks turn behavior after both accepted and refused completions. [claude_workflow_contract.py](https://github.com/omar-os/omar/blob/main/tests/ci/claude_workflow_contract.py)
+
+[codex_invocation_scope.py](https://github.com/omar-os/omar/blob/main/tests/ci/codex_invocation_scope.py) checks completion by reply and by tool call, including correction after a refusal and a later reply after an interruption.
 
 The Codex shared-home test uses a local provider to check that event delivery preserves terminal drafts. It waits for the draft to reappear after a redraw and checks that the provider never received it. [codex_shared_home.py](https://github.com/omar-os/omar/blob/main/tests/ci/codex_shared_home.py)
 
