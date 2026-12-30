@@ -23,7 +23,7 @@ Run-held vault values are registered for redaction in terminal output, HTTP and 
 
 ## Two reaction implementations
 
-Agent tasks become prompts delivered through a backend. An invocation records trigger values, permitted effects, and team state. The agent buffers writes through MCP and completes the invocation; the runtime validates those writes before accepting them.
+Agent tasks become prompts delivered through a backend. An invocation records trigger values, permitted effects, and team state. The runtime validates writes from [MCP tools or eligible Codex replies](mcp.md#workflow-invocation-protocol) before releasing them.
 
 The Lean compiler captures native Rust bodies as source. [src/reaction.rs](https://github.com/omar-os/omar/blob/main/src/reaction.rs) generates a crate, builds it offline with Cargo, and invokes the executable with a line-based input/output protocol.
 
@@ -54,6 +54,8 @@ The first invocation in each window starts a worker. The runtime verifies its co
 [src/deploy.rs](https://github.com/omar-os/omar/blob/main/src/deploy.rs) defines deployment lifecycle states and control operations. A pause takes effect at a tag boundary and produces a durable checkpoint. The runner exits, and resume starts a new runner from that checkpoint.
 
 Graceful stop waits for the current tag to finish. Hard stop can escalate a pending pause or stop. It abandons in-flight invocations, cancels running reactions, and terminates workers. During hard stop or replacement, [tmux cleanup](https://github.com/omar-os/omar/blob/main/src/tmux/client.rs) treats a missing session or server as success. The interrupted tag's port and state writes are discarded. The deployment ends as `CANCELLED`, the HTTP run status is `hard_stopped`, and the diagram emits `run_hard_stopped`. [Runtime](https://github.com/omar-os/omar/blob/main/src/topology.rs), [HTTP run control](https://github.com/omar-os/omar/blob/main/src/serve.rs)
+
+[`teardown_sessions`](https://github.com/omar-os/omar/blob/main/src/deploy.rs) ends up to 16 agent sessions in parallel, trying to save each pane’s log before closing it. [Process cleanup](https://github.com/omar-os/omar/blob/main/src/process.rs) sends `SIGTERM`, waits up to 500 ms while the process tree is still alive, then sends `SIGKILL` to survivors.
 
 [src/diagram.rs](https://github.com/omar-os/omar/blob/main/src/diagram.rs) defines snapshots, events, and the observer interface used by diagram clients. [src/serve.rs](https://github.com/omar-os/omar/blob/main/src/serve.rs) maintains the externally visible run record and relays diagram requests.
 

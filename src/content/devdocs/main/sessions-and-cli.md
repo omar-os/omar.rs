@@ -27,6 +27,8 @@ The session client sends `omar stop <deployment>` as the `stop` control operatio
 
 `omar run` reads source and imported files before creating a scratch session. When no runtime is selected, it creates a session for that run and cleans it up on failed admission or when a foreground run completes, stops, or fails. A paused run keeps its session.
 
+Foreground `omar run`, `pause --wait` and `mutate --wait` use [`watch`](https://github.com/omar-os/omar/blob/main/src/sessions.rs) to poll run status. If a five-second poll times out while the daemon is alive, the client polls again. Other errors propagate. Pause and mutation keep their 420-second wait deadlines.
+
 `omar run --retry-seconds` sets the stalled-worker retry interval and defaults to 300. The session client forwards it as `retry_seconds` in the run request. See [the CLI options and submission code](https://github.com/omar-os/omar/blob/main/src/sessions.rs).
 
 `omar messaging slack` and `omar messaging discord` dispatch to standalone connectors before session command handling. Both use the [messaging HTTP interface](http-and-browser.md#messaging-and-workflow-review). See [src/messaging/mod.rs](https://github.com/omar-os/omar/blob/main/src/messaging/mod.rs).
