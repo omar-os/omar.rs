@@ -30,19 +30,44 @@ const methods = [
     ),
   ],
 ];
-const examples = [
-  [
-    t("Open Mission Control", "打开 Mission Control"),
-    "omar up -s dev\nomar attach -s dev --web",
-  ],
-  [
-    t("Describe Your Workflow", "将此请求粘贴到对话中"),
-    t(
-      "Create a team with a planner and a reviewer. Have the planner draft a plan from my request, then revise it using the reviewer’s feedback.",
-      "创建一个由规划智能体和审查智能体组成的团队。让规划智能体根据我的需求起草方案，再根据审查意见修改方案。",
-    ),
-  ],
-];
+const setupPrompt = t(
+  `Help me install and set up OMAR (Open Multi-Agent Runtime) on my computer.
+
+Official documentation: https://omar.rs/docs/
+GitHub: https://github.com/omar-os/omar
+
+1. Check my operating system, Git, tmux (3.0+), and available coding agents. Check whether OMAR is already installed.
+
+2. Follow the official installation guide. Ask for my approval before installing missing dependencies or making system changes.
+
+3. Start a new OMAR session using the coding agent I'm currently working with. Use the Codex backend for Codex or the Claude backend for Claude Code. If unavailable, ask me which to use.
+
+4. Open Mission Control in my browser, verify that it's running, and give me the local URL.
+
+5. Explain how to create my first agent team using a planner and a reviewer. Leave deployment confirmation to me.
+
+If anything fails, diagnose the issue and help me resolve it.`,
+  `请帮我在这台电脑上安装和设置 OMAR（Open Multi-Agent Runtime）。
+
+官方文档：https://omar.rs/zh/docs/
+GitHub：https://github.com/omar-os/omar
+
+1. 检查我的操作系统、Git、tmux（3.0 及以上版本）和可用的编程智能体。确认是否已安装 OMAR。
+
+2. 按照官方安装指南操作。安装缺少的依赖项或更改系统设置前，请先征得我的同意。
+
+3. 使用我当前正在用的编程智能体启动新的 OMAR 会话。如果我用的是 Codex，请选择 codex 后端；如果我用的是 Claude Code，请选择 claude 后端。如果对应的后端不可用，请询问我想用哪一个。
+
+4. 在浏览器中打开 Mission Control，确认它正在运行，并提供本地网址。
+
+5. 说明如何用一个规划智能体和一个审查智能体创建我的第一个智能体团队。由我来确认部署。
+
+如果任何步骤失败，请诊断问题并帮我解决。`,
+);
+const workflow = t(
+  "Create a team with a planner and a reviewer. Have the planner draft a plan from my request, then revise it using the reviewer’s feedback.",
+  "创建一个由规划智能体和审查智能体组成的团队。让规划智能体根据我的需求起草方案，再根据审查意见修改方案。",
+);
 ---
 
 <section class="below-section" id="get-started">
@@ -60,63 +85,203 @@ const examples = [
       </p>
     </div>
     <div class="setup" id="cta-quickstart">
-      <div class="install-column">
-        <h3><span>01</span>{t("Install OMAR", "安装 OMAR")}</h3>
-        <div
-          class="install-tabs"
-          role="tablist"
-          aria-label={t("Installation method", "安装方式")}
-        >
-          {
-            methods.map(([name, command, note], i) => (
-              <button
-                id={"install-" + i}
-                data-command={command}
-                data-note={note}
-                role="tab"
-                aria-controls="install-panel"
-                aria-selected={i === 0}
-                tabindex={i === 0 ? 0 : -1}
-              >
-                {name}
-              </button>
-            ))
-          }
-        </div>
-        <div id="install-panel" role="tabpanel" aria-labelledby="install-0">
-          <div class="snippet">
-            <code>{methods[0][1]}</code><button aria-live="polite"
-              >{t("Copy", "复制")}</button
+      <div>
+        <p id="setup-question">
+          {t("How do you want to start?", "你想如何开始？")}
+        </p>
+        <div class="setup-tabs" role="tablist" aria-labelledby="setup-question">
+          <button
+            id="manual-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="manual-setup"
+            tabindex="-1"
+          >
+            <svg
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
             >
-          </div>
-          <p>{methods[0][2]}</p>
+              <path d="M.8 2.8 6 8 .8 13.2M7 13.2h8.2"></path>
+            </svg>
+            {t("Do it myself", "自己动手")}
+          </button>
+          <button
+            id="agent-tab"
+            role="tab"
+            aria-selected="true"
+            aria-controls="agent-setup"
+          >
+            <svg
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M5.6 2.6c.26 0 .48.15.58.39L7.5 6.1l3.12 1.32a.63.63 0 0 1 0 1.16L7.5 9.9l-1.32 3.12a.63.63 0 0 1-1.16 0L3.7 9.9.58 8.58a.63.63 0 0 1 0-1.16L3.7 6.1l1.32-3.11a.63.63 0 0 1 .58-.39Zm0 2.27-.85 1.99a.62.62 0 0 1-.33.33L2.5 8l1.92.81c.15.07.27.19.33.33l.85 1.99.85-1.99c.06-.14.18-.26.33-.33L8.7 8l-1.92-.81a.62.62 0 0 1-.33-.33Z"
+              ></path>
+              <path
+                d="M13.3 0q.25 0 .35.27l.58 1.48 1.5.58q.54.21 0 .68l-1.5.58-.58 1.48q-.35.55-.7 0l-.58-1.48-1.5-.58q-.53-.34 0-.68l1.5-.58.58-1.48Q13.05 0 13.3 0Zm-.8 10.66q.25 0 .35.27l.58 1.48 1.5.58q.54.34 0 .68l-1.5.58-.58 1.48q-.35.55-.7 0l-.58-1.48-1.5-.58q-.54-.34 0-.68l1.5-.58.58-1.48q.1-.27.35-.27Z"
+              ></path>
+            </svg>
+            {t("Hand it to my AI agent", "交给我的 AI 智能体")}
+          </button>
         </div>
       </div>
-      {
-        examples.map(([label, value], i) => (
-          <div class="setup-step">
+      <div id="agent-setup" role="tabpanel" aria-labelledby="agent-tab">
+        <div class="prompt-header">
+          <svg
+            class="prompt-wand"
+            viewBox="0 0 24 24"
+            width="21"
+            height="21"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="m2.8 18.3 10-10a1 1 0 0 1 1.4 0l1.5 1.5a1 1 0 0 1 0 1.4l-10 10a1 1 0 0 1-1.4 0l-1.5-1.5a1 1 0 0 1 0-1.4ZM10 11l3 3M15 2v1.6M10 4l1 1M20 4l-1 1M22 9h-1.6M20 14l-1-1"
+            ></path>
+          </svg>
+          <div>
             <h3>
-              <span>0{i + 2}</span>
-              {label}
+              {
+                t(
+                  "Set up OMAR and open Mission Control",
+                  "设置 OMAR 并打开 Mission Control",
+                )
+              }
             </h3>
+            <p>
+              {
+                t(
+                  "Paste this prompt into Codex, Claude Code, or Cursor on your computer.",
+                  "将此提示词粘贴到本机的 Codex、Claude Code 或 Cursor 中。",
+                )
+              }
+            </p>
+          </div>
+          <button
+            class="copy-prompt"
+            aria-live="polite"
+            data-copy="setup-prompt"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <rect x="8" y="2" width="8" height="5" rx="1.5"></rect>
+              <path
+                d="M8 4H7a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3h-1"
+              ></path>
+            </svg>
+            <span>{t("Copy prompt", "复制提示词")}</span>
+          </button>
+        </div>
+        <details class="prompt-preview">
+          <summary>
+            <svg
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              fill="currentColor"
+              aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5Z"></path></svg
+            >
+            <span>{t("Show prompt", "查看提示词")}</span>
+            <span>{t("Hide prompt", "收起提示词")}</span>
+          </summary>
+          <p id="setup-prompt">{setupPrompt}</p>
+        </details>
+      </div>
+      <div
+        id="manual-setup"
+        role="tabpanel"
+        aria-labelledby="manual-tab"
+        hidden
+      >
+        <div class="install-column">
+          <h3><span>01</span>{t("Install OMAR", "安装 OMAR")}</h3>
+          <div
+            class="install-tabs"
+            role="tablist"
+            aria-label={t("Installation method", "安装方式")}
+          >
+            {
+              methods.map(([name, command, note], i) => (
+                <button
+                  id={"install-" + i}
+                  data-command={command}
+                  data-note={note}
+                  role="tab"
+                  aria-controls="install-panel"
+                  aria-selected={i === 0}
+                  tabindex={i === 0 ? 0 : -1}
+                >
+                  {name}
+                </button>
+              ))
+            }
+          </div>
+          <div id="install-panel" role="tabpanel" aria-labelledby="install-0">
             <div class="snippet">
-              {i === 0 ? <code>{value}</code> : <p>{value}</p>}
+              <code>{methods[0][1]}</code><button aria-live="polite"
+                >{t("Copy", "复制")}</button
+              >
+            </div>
+            <p>{methods[0][2]}</p>
+          </div>
+        </div>
+        <div class="setup-step">
+          <h3>
+            <span>02</span>{t("Open Mission Control", "打开 Mission Control")}
+          </h3>
+          <div class="snippet">
+            <code>{"omar up -s dev\nomar attach -s dev --web"}</code>
+            <button aria-live="polite">{t("Copy", "复制")}</button>
+          </div>
+          <details class="terminal-tip">
+            <summary>{t("Use the terminal instead", "使用终端界面")}</summary>
+            <div class="snippet">
+              <code>omar attach -s dev --tui</code>
               <button aria-live="polite">{t("Copy", "复制")}</button>
             </div>
-            {i === 0 && (
-              <details class="terminal-tip">
-                <summary>
-                  {t("Use the terminal instead", "使用终端界面")}
-                </summary>
-                <div class="snippet">
-                  <code>omar attach -s dev --tui</code>
-                  <button aria-live="polite">{t("Copy", "复制")}</button>
-                </div>
-              </details>
-            )}
-          </div>
-        ))
-      }
+          </details>
+        </div>
+      </div>
+      <div class="setup-step">
+        <h3 class="agent-heading">
+          {
+            t(
+              "Try this workflow in Mission Control",
+              "在 Mission Control 中试试这个工作流",
+            )
+          }
+        </h3>
+        <h3 class="manual-heading">
+          <span>03</span>{t("Describe Your Workflow", "将此请求粘贴到对话中")}
+        </h3>
+        <div class="snippet">
+          <p>{workflow}</p>
+          <button aria-live="polite">{t("Copy", "复制")}</button>
+        </div>
+      </div>
       <p class="setup-end">
         {
           t(
