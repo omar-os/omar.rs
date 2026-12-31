@@ -127,10 +127,10 @@ sudo sysctl --system</code></pre>
   <h3>3. 设置登录密码</h3>
   <pre><code>omar passwd</code></pre>
   <p>
-    未设置密码时，OMAR 拒绝在回环地址以外提供服务。所有浏览器都以用户 root
-    和这个密码登录。
+    未设置密码时，OMAR 拒绝在回环地址以外提供服务。
+    所有浏览器都使用这个密码和该命令输出的用户名登录。
   </p>
-  <p>检查：输出 Password set。</p>
+  <p>检查：输出 Password set 和用户名。</p>
   <h3>4. 将域名指向服务器</h3>
   <p>
     在 DNS 服务商处添加 A 记录，例如 <code>omar</code> → 203.0.113.10（服务器的公网
@@ -149,13 +149,13 @@ sudo sysctl --system</code></pre>
     仍使用它。要为运行中的会话添加或更改 URL，先运行
     <code>omar down -s dev</code>，再运行上面的命令。
   </p>
-  <p>检查：输出中有一行以 HTTPS: 开头、以 (sign in as root) 结尾。</p>
+  <p>检查：输出中有一行以 HTTPS: 开头，后面是你的 URL。</p>
   <h3>6. 验证</h3>
   <pre><code>omar logs -s dev</code></pre>
   <p>
     检查：日志中出现 HTTPS: certificate for omar.example.com from Let's
-    Encrypt。打开 https://omar.example.com，浏览器显示有效证书和登录界面，以
-    root 登录。每次重启都会让浏览器退出登录。
+    Encrypt。打开 https://omar.example.com，浏览器显示有效证书和登录界面。使用第
+    3 步的用户名和密码登录。每次重启都会让浏览器退出登录。
   </p>
   <h3>其他 URL 形式</h3>
   <table>
@@ -192,8 +192,9 @@ sudo sysctl --system</code></pre>
       <code>omar down -s dev</code>，再运行 <code>omar up -s dev</code>。
     </li>
     <li>
-      <strong>a port under 1024 needs CAP_NET_BIND_SERVICE</strong>：执行第 1
-      步中的 sysctl 设置。
+      <strong
+        >port 443 is under 1024, which needs root or CAP_NET_BIND_SERVICE</strong
+      >：执行第 1 步中的 sysctl 设置。
     </li>
     <li>
       <strong>refusing to serve … with no password</strong>：运行
