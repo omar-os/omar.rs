@@ -15,7 +15,7 @@ The exposed tools depend on this context. The call dispatcher enforces scope as 
 
 General tools cover agent spawning and inspection, task coordination, projects, messages, scheduled events, and computer access. Only the OMAR agent gets memory tools. When HTTP callback context is present, the server also exposes:
 
-- `omar_reply(text, progress?, question?, files?)` sends operator-visible text. `progress: true` keeps the turn open. `question: true` ends the turn and marks it as awaiting operator input. The server ignores `question` on progress replies. `files` accepts an array of absolute paths to regular files up to 50 MiB each. If any file fails to copy, the [reply handler](https://github.com/omar-os/omar/blob/main/src/serve.rs) rejects the whole reply.
+- `omar_reply(text, progress?, question?, files?)` sends operator-visible text. `progress: true` keeps the turn open. `question: true` ends the turn and marks it as awaiting operator input. The server ignores `question` on progress replies. `files` accepts an array of absolute paths to regular files up to 50 MiB each. If a final reply links a file with `file:` but supplies no attachments, or if any file fails to copy, the [reply handler](https://github.com/omar-os/omar/blob/main/src/serve.rs) rejects the whole reply.
 - `omar_propose_design`: submit source, companion files, inputs, and optional properties for review. This does not start a run.
 - `omar_check_properties`: check Lean properties without submitting a proposal.
 - `omar_discord_read_history(channel_id, parent?, before?, limit?)` fetches Discord messages on demand. `parent: true` selects a thread's parent. The limit defaults to 30 and accepts 1–50. Each page is oldest first and supplies `next_before` when an older page can be requested. [Discord history reader](https://github.com/omar-os/omar/blob/main/src/messaging/discord/history.rs)
@@ -28,7 +28,7 @@ The gateway includes channel, parent channel, and message IDs in Discord server 
 
 `get_agent` also returns the session’s `backend` and `backend_version` when known. See [prompt detection](backends-and-tests.md#terminal-prompts).
 
-Use the definitions in `mcp.rs` for exact signatures and result formats. The hold-mode server restricts its tool set and supports waiting for worker results through `wait_s`.
+The server appends a [coordination reminder](https://github.com/omar-os/omar/blob/main/src/supervision.rs) to non-workflow tool responses only when there are tasks. The hold-mode server restricts its tool set and supports waiting for worker results through `wait_s`.
 
 ## Workflow invocation protocol
 

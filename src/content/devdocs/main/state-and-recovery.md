@@ -29,7 +29,7 @@ Rollback selects an earlier checkpoint, including its program. This can undo a s
 
 ## Run follow-up
 
-[src/serve_recovery.rs](https://github.com/omar-os/omar/blob/main/src/serve_recovery.rs) posts run status notices and watches the response queue for manual Web steps. For the latest failed or completed run, it sends the owning assistant the recorded outcome and artifact paths once the chat is idle. The prompt asks the assistant to diagnose and verify a repair or summarize the results. Reruns require explicit action.
+[src/serve_recovery.rs](https://github.com/omar-os/omar/blob/main/src/serve_recovery.rs) posts run status notices and watches the response queue for manual Web steps. For the latest failed or completed run, it sends the owning assistant the outcome and paths to any retained workspaces once the chat is idle. The follow-up includes outputs inline up to 12,000 bytes of JSON. Larger outputs get a path to `outputs.json`. The prompt asks the assistant to diagnose and verify a repair or summarize the results. Reruns require explicit action.
 
 The server can revisit the latest failed or completed run when the assistant resumes. An `assistant-followup-delivered` marker beside the run record records successful delivery.
 

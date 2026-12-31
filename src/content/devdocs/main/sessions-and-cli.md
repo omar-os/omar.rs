@@ -16,8 +16,9 @@ The session-facing commands are implemented in [src/sessions.rs](https://github.
 | `ls`, `info`, `logs`           | Discover and inspect runtimes                                   |
 | `attach --tui`, `attach --web` | Open a runtime interface                                        |
 | `run`, `runs`                  | Submit a program and inspect runs                               |
+| `schedule RUN PORT [VALUE]` | Send a [physical event](runtime.md#physical-actions) by run ID or team name and qualified port. The daemon parses the value by port type. Omit it for a signal. |
 | `ea`                           | Manage OMAR agents and their events                              |
-| `passwd`, `unlock`, `secret set/ls/rm` | Set the operator password, unlock a session, and manage vault entries |
+| `passwd`, `unlock`, `secret set/ls/rm/webhook` | Set the operator password, unlock a session, and manage vault entries |
 | `down`                         | Pause workflows and stop the runtime                            |
 | `rm`                           | Remove a runtime and its state                                  |
 
@@ -58,6 +59,8 @@ With `NOTIFY_SOCKET` set, the daemon marks the session as `supervised` and sends
 ## Vault ownership
 
 The vault lives under `OMAR_HOME` and is shared across sessions. The operator password wraps the master key, which encrypts the vault entries. Each daemon starts with its own locked vault holder. `passwd` creates the vault or rotates its password and master key. `unlock` and `secret` use the selected session's control socket. Browser sign-in also unlocks that daemon's holder. [Vault storage and holder](https://github.com/omar-os/omar/blob/main/src/vault.rs), [CLI and control operations](https://github.com/omar-os/omar/blob/main/src/vault/cli.rs)
+
+[`omar secret webhook [--github] NAME`](https://github.com/omar-os/omar/blob/main/src/vault/cli.rs) generates a token and prints it once with the delivery URL. Replacing an existing token requires `--replace`.
 
 If `omar run` is refused because the vault is locked, the CLI can ask for the password at a terminal and retry admission. [Run submission](https://github.com/omar-os/omar/blob/main/src/sessions.rs)
 
