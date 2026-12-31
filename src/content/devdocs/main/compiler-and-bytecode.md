@@ -30,7 +30,7 @@ omarc [--local-imports] --prove input.omar properties.json verdicts.json
 
 ## Bytecode contract
 
-[Bytecode and Instruction](https://github.com/omar-os/omar/blob/main/src/topology.rs) are the Rust wire definitions. `Bytecode` carries `version`, `team`, and `instructions`. Instructions use an `op` discriminator with snake-case names. The VM accepts versions 1 through 4. The compiler emits version 4 for programs with environment grants, version 3 for programs with a deadline handler, version 2 for other programs with an agent lifetime, and version 1 otherwise. A `spawn_agent` lifetime carries a `unit` (`task` or `tag`) and a positive `count`. The compiler and VM both check that the backend supports fresh conversations. See [the generated compiler allowlist](https://github.com/omar-os/omar/blob/main/lang/Omar/Backends.lean).
+[Bytecode and Instruction](https://github.com/omar-os/omar/blob/main/src/topology.rs) are the Rust wire definitions. `Bytecode` carries `version`, `team`, and `instructions`. Instructions use an `op` discriminator with snake-case names. The VM accepts versions 1 through 5. The compiler emits the highest version required by the program. Physical actions require 5, environment grants 4, deadline handlers 3 and agent lifetimes 2. Other programs use version 1. A `spawn_agent` lifetime carries a `unit` (`task` or `tag`) and a positive `count`. The compiler and VM both check that the backend supports fresh conversations. See [the generated compiler allowlist](https://github.com/omar-os/omar/blob/main/lang/Omar/Backends.lean).
 
 An agent can declare `coder : Claude(model = "claude-haiku-5-5")` with an optional `per` lifetime after the backend options. The compiler emits a `model` string on `spawn_agent` only when specified. The field uses the existing bytecode versions. The compiler and VM both validate the model name and backend support. [Language spec](https://github.com/omar-os/omar/blob/main/lang/spec.md), [backend allowlists](https://github.com/omar-os/omar/blob/main/lang/Omar/Backends.lean)
 
@@ -38,7 +38,9 @@ A team can grant a variable to its agents with `env NAME(agent) = vault("id")` o
 
 Instructions describe declarations and connections: instances, agents, ports, imported types, state, parameters, timers, and reactions. They also include plan/control operations.
 
-A task or reaction can write its team’s outputs and actions or a direct child’s input. In [the stub workflow](https://github.com/omar-os/omar/blob/main/tests/ci/contained_input_stub.omar), `task lead(request) -> first.brief` writes the child’s input at the tag when the task fires. That input needs no operator value. The compiler and VM reject connections with an action at either end. To schedule an action from a child’s output, a task or reaction must trigger on that output and write the action.
+A task or reaction can write its team’s outputs and logical actions or a direct child’s input. In [the stub workflow](https://github.com/omar-os/omar/blob/main/tests/ci/contained_input_stub.omar), `task lead(request) -> first.brief` writes the child’s input at the tag when the task fires. That input needs no operator value. The compiler and VM reject connections with an action at either end. To schedule an action from a child’s output, a task or reaction must trigger on that output and write the logical action.
+
+A [physical action](runtime.md#physical-actions) such as `physical action pr : string from GitHub("omar-os/omar")` can trigger a reaction. Only events from outside the run can write it. The compiler marks its `define_port` with `physical: true` and maps optional `from` and `// @title` declarations to `sources` and `title`. It substitutes string parameters in source arguments. The [runtime](https://github.com/omar-os/omar/blob/main/src/webhooks.rs) resolves the source names and arguments.
 
 The runtime validates declarations, identifiers, references, types, and topology before execution. Compiler output is not a substitute for runtime validation.
 
@@ -59,6 +61,8 @@ Native Rust bodies and deadline handlers cannot use rich schema ports. A reactio
 ## Models and proofs
 
 [Omar.Model](https://github.com/omar-os/omar/blob/main/lang/Omar/Model.lean) renders a program model. [Omar.Reactor](https://github.com/omar-os/omar/blob/main/lang/Omar/Reactor.lean) supplies reactor semantics; [Omar.Verify](https://github.com/omar-os/omar/blob/main/lang/Omar/Verify.lean) supplies verification support. [Omar.Prove](https://github.com/omar-os/omar/blob/main/lang/Omar/Prove.lean) checks requested Lean properties against the model.
+
+[`omarc --lean` and `--prove`](https://github.com/omar-os/omar/blob/main/lang/Main.lean) reject programs with physical actions because the model has no external events.
 
 The model records each environment grant. Its `injected_granted` rule connects modeled injections to the declared agent, variable, and source. [Example properties](https://github.com/omar-os/omar/blob/main/tests/verification/payments-properties.json)
 

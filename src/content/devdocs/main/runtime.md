@@ -13,6 +13,26 @@ Plain connections propagate within a tag. `after 0` introduces a microstep; posi
 
 For a tag, the runtime propagates events and runs triggered reactions. Agent invocations must finish before the tag completes. Future delayed work goes onto the queue. The diagram observer receives execution updates.
 
+## Physical actions
+
+A served run with a physical action waits for events when its queue empties. The [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) routes CLI, HTTP and webhook events to the run’s [`Inbox`](https://github.com/omar-os/omar/blob/main/src/topology.rs). The inbox checks the port and value, then assigns a tag under the same lock the loop uses to start a tag.
+
+The candidate tag is `(arrival + delay, 0)` on the run’s logical clock. It must follow both the latest tag started and the last tag assigned to this action. If necessary, the inbox uses the next microstep after the later of those two tags. A delayed event on one action can therefore run after a later arrival on another.
+
+The inbox and queue together can hold 1,000 pending external events and 64 MiB of JSON values per run. A pause closes the inbox before the checkpoint captures pending events. Resume rebuilds each action’s last pending tag from the queue. An acknowledged stop closes the inbox and discards pending work. See [the session tests](https://github.com/omar-os/omar/blob/main/tests/ci/physical_action.py).
+
+### Delivery paths
+
+- `POST /v1/runs/{id}/actions/{port}` takes `{"value": ...}` or `{}` for a signal. Acceptance returns `202` with the assigned tag. A run that cannot accept events returns `409`, and a full queue returns `429`. Like [`omar schedule`](sessions-and-cli.md#cli-boundary), this route can target any physical action, even one with `from`.
+- [`POST /hooks/{key}`](https://github.com/omar-os/omar/blob/main/src/serve_hooks.rs) authenticates the source independently of browser sign-in and tries every matching action across live runs on the daemon. A delivery can repeat. The response is `202` if any target accepts it and can include refusals for other targets.
+
+| Declared source | Delivery path | Check and event value |
+| --- | --- | --- |
+| `Webhook("build")` | `/hooks/build` | Bearer token. The runtime parses the UTF-8 body by the action’s type. |
+| `GitHub("owner/repo")` | `/hooks/github/owner/repo` | GitHub signature and repository check. A `string` action receives a JSON summary. Pings produce no event. |
+
+[Admission](https://github.com/omar-os/omar/blob/main/src/grants.rs) requires an accessible vault entry at `webhooks/{key}` for each source. The daemon reads the token on each delivery, so rotation takes effect immediately. Agents cannot request these entries through `env`. Treat event content as untrusted because `from` alone does not establish who sent an event.
+
 ## Agent launch environment
 
 The runtime resolves required vault entries before agents launch on start or resume. Live mutation checks vault access before pausing the run. Resume reads the values required by the changed program. A missing or locked vault or a missing required entry can refuse admission. [Vault resolution](https://github.com/omar-os/omar/blob/main/src/grants.rs), [Run admission and mutation](https://github.com/omar-os/omar/blob/main/src/serve.rs)

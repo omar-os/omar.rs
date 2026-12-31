@@ -35,6 +35,8 @@ For Claude, Codex, OpenCode and Pi, the [launch policy](https://github.com/omar-
 
 Each [driver](https://github.com/omar-os/omar/blob/main/src/backend/driver.rs) maps protocol output to common [events](https://github.com/omar-os/omar/blob/main/src/backend/events.rs) such as messages, tool calls, diffs and approval requests. The runner appends sequenced records to a rotating JSONL log per agent. [Mission Control](http-and-browser.md#chat-agents-and-terminals) reads that log and sends controls through the runner’s inbox.
 
+The [Codex adapter](https://github.com/omar-os/omar/blob/main/src/backend/codex/mod.rs) disables plugin suggestions for the app server. It also disables native subagents and goals for workflow agents. The OMAR agent keeps its native subagents.
+
 The Codex driver makes up to three app-server startup attempts if initialization or `account/read` fails. A signed-out response ends startup immediately.
 
 Driver tests replay [protocol fixtures](https://github.com/omar-os/omar/tree/main/tests/fixtures/protocol). A turn ending lets the runner advance its inbox. Releasing task effects requires [an accepted completion](mcp.md#workflow-invocation-protocol) through `omar_complete` or a Codex JSON reply.
@@ -45,7 +47,9 @@ The topology launcher uses the backend's `model_flag` when an agent specifies a 
 
 The backend's `fresh_conversation` capability enables workflow agent lifetimes. The runtime checks the ID reported by the backend against the chosen ID or the run's prior IDs, depending on who assigned it. Backends can supply an additional freshness check. The registry test keeps the Lean compiler's capability list in sync. See [the backend trait and registry](https://github.com/omar-os/omar/blob/main/src/backend/mod.rs).
 
-For topology agents, the Claude adapter adds a `PostToolUse` hook when the launch command supplies no `--settings` and OMAR can resolve its executable. The `claude-hook task-complete` handler ends the turn after an accepted `omar_complete`. A refused completion leaves the turn open for correction. [Claude launch settings](https://github.com/omar-os/omar/blob/main/src/backend/claude/mod.rs), [CLI hook handler](https://github.com/omar-os/omar/blob/main/src/omar.rs)
+For topology agents, the Claude adapter adds a `PostToolUse` hook when the launch command supplies no `--settings` and OMAR can resolve its executable. The `claude-hook task-complete` handler ends the turn after an accepted `omar_complete`. A refused completion leaves the turn open for correction. A [`Stop` hook](https://github.com/omar-os/omar/blob/main/src/supervision.rs) can block once per turn to remind Claude of an unanswered invocation when no background task is running. [Claude launch settings](https://github.com/omar-os/omar/blob/main/src/backend/claude/mod.rs), [CLI hook handler](https://github.com/omar-os/omar/blob/main/src/omar.rs)
+
+For the chat assistant, Claude’s `PostToolBatch` hook can end a turn after a delivered final reply or design if supervision allows it. A refused design keeps the turn open. At `Stop`, the [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) uses Claude’s closing text only if the chat still awaits an answer.
 
 When a team declares `setup`, the topology launcher trusts the instance workspace and enables project hooks for its Codex agents. [Topology launcher](https://github.com/omar-os/omar/blob/main/src/topology.rs), [Codex adapter](https://github.com/omar-os/omar/blob/main/src/backend/codex/mod.rs)
 

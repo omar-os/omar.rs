@@ -53,7 +53,7 @@ The [TLS listener](https://github.com/omar-os/omar/blob/main/src/tls.rs) uses Le
 
 `omar up --http-socket` adds a [Unix listener](https://github.com/omar-os/omar/blob/main/src/http_socket.rs) for a local HTTPS proxy that forwards the browser’s `Host`. It requires a password, checks every ancestor directory and binds a mode `0660` socket with an optional `--http-socket-group`. This is separate from the [daemon control socket](sessions-and-cli.md#daemon-ownership).
 
-With a password, HTTPS or the Unix listener, the full API requires a browser cookie or local bearer token. Static assets and `/health` remain public. When sign-in is required, `GET /auth/me` returns the login name even on a 401. The browser prefills the account name for the daemon’s effective UID. `root` works only for that account or if lookup fails.
+With a password, HTTPS or the Unix listener, the full API requires a browser cookie or local bearer token. Static assets and `/health` remain public. [Physical actions](runtime.md#delivery-paths) accept events through `POST /v1/runs/{id}/actions/{port}` or `POST /hooks/{key}`. The latter checks its own token. When sign-in is required, `GET /auth/me` returns the login name even on a 401. The browser and [`omar up`](https://github.com/omar-os/omar/blob/main/src/sessions.rs) show the account name for the daemon’s effective UID. `root` works only for that account or if lookup fails.
 
 `POST /auth/login` checks `user` and the OMAR vault password, unlocks the vault and issues a cookie. `POST /auth/logout` or a daemon restart ends the session. OMAR agent callbacks such as `/v1/agent/reply` use the conversation token in the request body. [HTTP dispatch](https://github.com/omar-os/omar/blob/main/src/serve.rs), [Login state](https://github.com/omar-os/omar/blob/main/src/login.rs), [Browser gate](https://github.com/omar-os/omar/blob/main/web/app/gate.tsx)
 
@@ -82,7 +82,7 @@ Usage and activity accept `since` as Unix seconds or `YYYY-MM-DD`.
 ## Secrets API
 
 - `GET /v1/secrets` lists vault status, entry names, display hints, change times, and references found in saved workflow source.
-- `POST /v1/secrets`, `/v1/secrets/remove` write or remove a workflow secret.
+- `POST /v1/secrets`, `/v1/secrets/remove` write or remove a workflow secret or webhook token. The [browser](https://github.com/omar-os/omar/blob/main/web/app/lib/secrets-client.ts) generates tokens locally and uses the address and hook paths from `GET /v1/secrets` to build delivery URLs.
 - `POST /v1/secrets/password` sets the first operator password and signs the operator in.
 - `POST /v1/secrets/backend`, `/v1/secrets/backend/remove` write or remove a backend API key. See [credential selection](backends-and-tests.md#backend-credentials).
 
@@ -112,7 +112,7 @@ Slack takes each token from its environment when present and otherwise reads it 
 
 [useT](https://github.com/omar-os/omar/blob/main/web/app/lib/i18n.ts) reads English or Simplified Chinese interface strings from [typed dictionaries](https://github.com/omar-os/omar/blob/main/web/app/lib/strings.ts). The browser stores the choice in `omar.language`. Messages, source and server errors retain their original text.
 
-Diagram snapshots expose the declared model and environment grants on `DiagramAgent`. Mission Control displays grant names and their literal values or vault entry names in the step inspector. [Diagram snapshot](https://github.com/omar-os/omar/blob/main/src/diagram.rs), [Step inspector](https://github.com/omar-os/omar/blob/main/web/app/step-inspector.tsx)
+The [step inspector](https://github.com/omar-os/omar/blob/main/web/app/step-inspector.tsx) reads the model and environment grants from [`DiagramAgent`](https://github.com/omar-os/omar/blob/main/src/diagram.rs), including literal values or vault entry names. [RunActions](https://github.com/omar-os/omar/blob/main/web/app/run-actions.tsx) reads `physical`, `title` and `sources` from each `DiagramPort`. It shows a send button for actions without sources and delivery URLs for actions with sources.
 
 ### Chat history and reconnects
 
@@ -128,6 +128,7 @@ Diagram snapshots expose the declared model and environment grants on `DiagramAg
 ### Messages and proposals
 
 - Runtime notices arrive on the chat event stream with role `assistant` and `runtime: true`. [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) keeps the turn open unless the notice sets `ends_turn: true`. `TurnWatch` ends the turn on sign-in failure or assistant exit. On exit, `restart: true` lets the browser offer a restart.
+- [Quote selection](https://github.com/omar-os/omar/blob/main/web/app/quote-selection.tsx) waits for a touch selection to settle and positions the button and comment box within the visual viewport as the keyboard opens.
 - Escape in a waiting chat sends `POST /v1/chat/stop`. The [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) asks the backend to interrupt and ends the pending turn with an `interrupted: true` notice. If the interrupt fails or is unsupported, the assistant may still reply.
 - `GET /v1/chats` summaries derive `awaiting_input` from the saved transcript. It is true when the latest message, skipping progress and runtime notices, is an assistant reply with `question: true`. Mission Control shows “Input needed” for an idle chat with no run. [Chat history](https://github.com/omar-os/omar/blob/main/src/chat_history.rs), [sidebar status](https://github.com/omar-os/omar/blob/main/web/app/chat-history.tsx)
 - [Mission Control](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx) keeps Run and Discard available for the displayed proposal during follow-up messages. A paused run keeps its own controls. To discard, the client posts `discard_proposal` (the proposal sequence) and `revision` to `/v1/workflow`. If both match, the server clears the draft and saves `discarded_proposal` so replay skips the design but retains the messages. [Workspace state](https://github.com/omar-os/omar/blob/main/src/chat_history.rs), [draft client](https://github.com/omar-os/omar/blob/main/web/app/lib/workflow-state.ts), [transcript replay](https://github.com/omar-os/omar/blob/main/web/app/studio.tsx)
