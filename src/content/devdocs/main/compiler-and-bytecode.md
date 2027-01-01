@@ -38,7 +38,9 @@ A team can grant a variable to its agents with `env NAME(agent) = vault("id")` o
 
 Instructions describe declarations and connections: instances, agents, ports, imported types, state, parameters, timers, and reactions. They also include plan/control operations.
 
-A task or reaction can write its team’s outputs and logical actions or a direct child’s input. In [the stub workflow](https://github.com/omar-os/omar/blob/main/tests/ci/contained_input_stub.omar), `task lead(request) -> first.brief` writes the child’s input at the tag when the task fires. That input needs no operator value. The compiler and VM reject connections with an action at either end. To schedule an action from a child’s output, a task or reaction must trigger on that output and write the logical action.
+The [compiler](https://github.com/omar-os/omar/blob/main/lang/Omar/Compiler.lean) treats `-> (a, b)` like `-> a, b`. Both ports are required. `-> (a | b)` requires exactly one. A comma inside a subgroup such as `-> a, (b, c)` is a compile error. See the [contract tests](https://github.com/omar-os/omar/blob/main/lang/Tests.lean).
+
+A task or reaction can write its team’s outputs and logical actions or a direct child’s input. In [the stub workflow](https://github.com/omar-os/omar/blob/main/tests/ci/contained_input_stub.omar), `task lead(request) -> first.brief` writes the child’s input at the tag when the task fires. That input needs no operator value. The compiler and VM reject connections with an action at either end. A task or reaction can trigger on a child’s output. Within the same team, tasks pass values to each other through logical actions.
 
 A [physical action](runtime.md#physical-actions) such as `physical action pr : string from GitHub("omar-os/omar")` can trigger a reaction. Only events from outside the run can write it. The compiler marks its `define_port` with `physical: true` and maps optional `from` and `// @title` declarations to `sources` and `title`. It substitutes string parameters in source arguments. The [runtime](https://github.com/omar-os/omar/blob/main/src/webhooks.rs) resolves the source names and arguments.
 

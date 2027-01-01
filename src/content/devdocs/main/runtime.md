@@ -43,7 +43,7 @@ Run-held vault values are registered for redaction in terminal output, HTTP and 
 
 ## Two reaction implementations
 
-Agent tasks become prompts delivered through a backend. An invocation records trigger values, permitted effects, and team state. The runtime validates writes from [MCP tools or eligible Codex replies](mcp.md#workflow-invocation-protocol) before releasing them.
+Agent tasks become prompts delivered through a backend. An invocation records trigger values, permitted effects, and team state. The runtime validates writes from [MCP tools or eligible Claude or Codex replies](mcp.md#workflow-invocation-protocol) before releasing them.
 
 The Lean compiler captures native Rust bodies as source. [src/reaction.rs](https://github.com/omar-os/omar/blob/main/src/reaction.rs) generates a crate, builds it offline with Cargo, and invokes the executable with a line-based input/output protocol.
 
