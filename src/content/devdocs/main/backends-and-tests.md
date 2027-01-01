@@ -39,7 +39,7 @@ The [Codex adapter](https://github.com/omar-os/omar/blob/main/src/backend/codex/
 
 The Codex driver makes up to three app-server startup attempts if initialization or `account/read` fails. A signed-out response ends startup immediately.
 
-Driver tests replay [protocol fixtures](https://github.com/omar-os/omar/tree/main/tests/fixtures/protocol). A turn ending lets the runner advance its inbox. Releasing task effects requires [an accepted completion](mcp.md#workflow-invocation-protocol) through `omar_complete` or a Codex JSON reply.
+Driver tests replay [protocol fixtures](https://github.com/omar-os/omar/tree/main/tests/fixtures/protocol). A turn ending lets the runner advance its inbox. Releasing task effects requires [an accepted completion](mcp.md#workflow-invocation-protocol) through `omar_complete` or a JSON reply from Claude or Codex.
 
 The topology launcher uses the backend's `model_flag` when an agent specifies a model, including launches for new conversation windows. OpenCode also writes the model into its launch config for prompts delivered over HTTP. Jev uses the invocation's model in its request, ahead of its environment default. [Topology launcher](https://github.com/omar-os/omar/blob/main/src/topology.rs), [OpenCode adapter](https://github.com/omar-os/omar/blob/main/src/backend/opencode/mod.rs), [Jev adapter](https://github.com/omar-os/omar/blob/main/src/backend/jev.rs)
 
@@ -47,7 +47,9 @@ The topology launcher uses the backend's `model_flag` when an agent specifies a 
 
 The backend's `fresh_conversation` capability enables workflow agent lifetimes. The runtime checks the ID reported by the backend against the chosen ID or the run's prior IDs, depending on who assigned it. Backends can supply an additional freshness check. The registry test keeps the Lean compiler's capability list in sync. See [the backend trait and registry](https://github.com/omar-os/omar/blob/main/src/backend/mod.rs).
 
-For topology agents, the Claude adapter adds a `PostToolUse` hook when the launch command supplies no `--settings` and OMAR can resolve its executable. The `claude-hook task-complete` handler ends the turn after an accepted `omar_complete`. A refused completion leaves the turn open for correction. A [`Stop` hook](https://github.com/omar-os/omar/blob/main/src/supervision.rs) can block once per turn to remind Claude of an unanswered invocation when no background task is running. [Claude launch settings](https://github.com/omar-os/omar/blob/main/src/backend/claude/mod.rs), [CLI hook handler](https://github.com/omar-os/omar/blob/main/src/omar.rs)
+The [Claude adapter](https://github.com/omar-os/omar/blob/main/src/backend/claude/mod.rs) blocks native cross-session messaging and `ReportFindings`. The chat assistant also uses `omar_reply` for questions in place of `AskUserQuestion`. When [`one_task_agents`](https://github.com/omar-os/omar/blob/main/src/topology.rs) predicts a single task firing for a Claude agent, the launcher requests five-minute prompt caching and disables automatic memory.
+
+For topology agents, the Claude adapter adds a `PostToolUse` hook when the launch command supplies no `--settings` and OMAR can resolve its executable. The `claude-hook task-complete` handler ends the turn after an accepted `omar_complete`. A refused completion leaves the turn open for correction. A [`Stop` hook](https://github.com/omar-os/omar/blob/main/src/supervision.rs) can block once per turn to remind Claude of an unanswered invocation when no background task is running. It lets a candidate JSON reply through for the runner to validate when the invocation has `by_reply: true`. [Claude launch settings](https://github.com/omar-os/omar/blob/main/src/backend/claude/mod.rs), [CLI hook handler](https://github.com/omar-os/omar/blob/main/src/omar.rs)
 
 For the chat assistant, Claude’s `PostToolBatch` hook can end a turn after a delivered final reply or design if supervision allows it. A refused design keeps the turn open. At `Stop`, the [server](https://github.com/omar-os/omar/blob/main/src/serve.rs) uses Claude’s closing text only if the chat still awaits an answer.
 
@@ -115,7 +117,7 @@ Integration tests create temporary homes and runtime sessions with dedicated tmu
 
 The [stub completion fixture](https://github.com/omar-os/omar/blob/main/tests/ci/completion_check_stub.omar) exercises a refused completion followed by a passing check. [Workspace setup tests](https://github.com/omar-os/omar/blob/main/tests/ci/workspace_setup.py) exercise setup through run admission, and [deployment lifecycle tests](https://github.com/omar-os/omar/blob/main/tests/deployment_lifecycle_test.rs) cover hard stop. The [workflow-switching browser test](https://github.com/omar-os/omar/blob/main/web/tests/e2e/switch-flood.spec.ts) exercises a flood of diagram events.
 
-The Claude contract test runs Claude Code against a mock API and checks turn behavior after both accepted and refused completions. [claude_workflow_contract.py](https://github.com/omar-os/omar/blob/main/tests/ci/claude_workflow_contract.py)
+[claude_workflow_contract.py](https://github.com/omar-os/omar/blob/main/tests/ci/claude_workflow_contract.py) checks accepted and refused completions against a mock API. [claude_invocation_scope.py](https://github.com/omar-os/omar/blob/main/tests/ci/claude_invocation_scope.py) checks that a JSON reply finishes the task without a reminder.
 
 [codex_invocation_scope.py](https://github.com/omar-os/omar/blob/main/tests/ci/codex_invocation_scope.py) checks completion by reply and by tool call, including correction after a refusal and a later reply after an interruption.
 
